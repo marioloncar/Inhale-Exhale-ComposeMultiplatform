@@ -1,4 +1,4 @@
-package com.autogenie.inhaleexhale.feature.home.model
+package com.autogenie.inhaleexhale.core.ui.model
 
 import com.autogenie.inhaleexhale.domain.trainings.model.Training
 

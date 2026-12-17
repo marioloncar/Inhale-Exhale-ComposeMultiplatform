@@ -2,12 +2,12 @@ package com.autogenie.inhaleexhale.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.autogenie.inhaleexhale.core.ui.model.withThemeColors
 import com.autogenie.inhaleexhale.domain.preferences.PreferencesRepository
 import com.autogenie.inhaleexhale.domain.trainings.TrainingsRepository
 import com.autogenie.inhaleexhale.domain.trainings.model.Category
 import com.autogenie.inhaleexhale.domain.trainings.model.GeneratedExercise
 import com.autogenie.inhaleexhale.domain.trainings.model.MAX_MOOD_LENGTH
-import com.autogenie.inhaleexhale.feature.home.model.withThemeColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

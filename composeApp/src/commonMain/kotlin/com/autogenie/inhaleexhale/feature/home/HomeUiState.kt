@@ -1,7 +1,7 @@
 package com.autogenie.inhaleexhale.feature.home
 
+import com.autogenie.inhaleexhale.core.ui.model.TrainingWithColor
 import com.autogenie.inhaleexhale.domain.trainings.model.Category
-import com.autogenie.inhaleexhale.feature.home.model.TrainingWithColor
 
 data class HomeUiState(
     val moodCategories: List<Category> = emptyList(),

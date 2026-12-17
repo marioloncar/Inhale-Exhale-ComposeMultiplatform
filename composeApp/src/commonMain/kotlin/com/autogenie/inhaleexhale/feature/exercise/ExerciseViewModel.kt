@@ -3,13 +3,13 @@ package com.autogenie.inhaleexhale.feature.exercise
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.autogenie.inhaleexhale.core.platform.SpeechPlayer
+import com.autogenie.inhaleexhale.core.ui.model.withThemeColors
 import com.autogenie.inhaleexhale.domain.preferences.PreferencesRepository
 import com.autogenie.inhaleexhale.domain.session.BreathingCues
 import com.autogenie.inhaleexhale.domain.session.BreathingSession
 import com.autogenie.inhaleexhale.domain.session.SessionState
 import com.autogenie.inhaleexhale.domain.trainings.TrainingsRepository
 import com.autogenie.inhaleexhale.domain.trainings.model.StepType
-import com.autogenie.inhaleexhale.feature.home.model.withThemeColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

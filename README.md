@@ -38,7 +38,11 @@ Each exercise has its own color theme, with an ambient animated background and c
 
 ## Architecture
 
-The code is split into clean layers, with one rule: **`feature` and `domain` never import `data`.** Dependencies are wired by Koin.
+The code is organized into `core`, `domain`, `data` and `feature` packages, with clear rules:
+
+- **`feature` and `domain` never import `data`.** Features depend only on repository interfaces.
+- **Features don't depend on each other.** Anything shared lives in `core`.
+- **Only `app` sees everything.** It wires the Koin modules (one per area) and the navigation graph.
 
 ```mermaid
 flowchart LR
@@ -61,11 +65,13 @@ flowchart LR
         Gen[ExerciseGenerator chain]
     end
 
-    subgraph Platform["androidMain / iosMain"]
-        Nano[GeminiNanoExerciseGenerator]
+    subgraph Core["core (expect / actual)"]
         TTS[SpeechPlayer]
         Store[DataStore factory]
+        CoreUi[Theme · BreathWave]
     end
+
+    Nano["GeminiNanoExerciseGenerator<br/>(androidMain)"]
 
     Home --> Repo
     Exercise --> Session
@@ -77,12 +83,14 @@ flowchart LR
     Impl --> Gen
     Gen --> Nano
     Exercise --> TTS
+    Saved --> Store
+    UI --> CoreUi
 ```
 
 | Package | What it contains |
 |---|---|
 | `app/` | `App`, `navigation/AppNavigation` (NavHost), and `di/` (Koin startup and `expect val platformModule`) |
-| `core/` | Shared, feature-agnostic code: `core/ui` (theme, `BreathWave`, `AmbientBackground`, utils) and `core/platform` (`expect`/`actual` speech, DataStore, keep-screen-on) |
+| `core/` | Shared, feature-agnostic code: `core/ui` (theme, `BreathWave`, `AmbientBackground`, shared UI models, utils) and `core/platform` (`expect`/`actual` speech, DataStore, keep-screen-on) |
 | `domain/<area>/` | `trainings` and `preferences`: repository interfaces and `model/`; `session/` holds `BreathingSession`, the pure session logic modeled as a cold `Flow<SessionState>` |
 | `data/<area>/` | `*RepositoryImpl`, `di/`, `mapper/`, `source/local` (bundled JSON, DataStore, `dto/`), and the AI `source/generator` chain |
 | `feature/<screen>/` | `home`, `exercise`, `settings`, `tutorial`, `splash`: ViewModel and UI state, plus `di/`, `navigation/` (the screen's `@Serializable` route) and `ui/` |
