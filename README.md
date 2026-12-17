@@ -10,11 +10,6 @@ Built with **Kotlin Multiplatform** and **Compose Multiplatform**. Almost all of
   <img src="docs/exercise.png" width="270" alt="Exercise screen with the breathing orb, progress ring and live breath wave" />
 </p>
 
-## Demo
-
-<!-- Drag docs/demo.mp4 (or the recording) into GitHub's README editor and paste the generated user-attachments link here -->
-https://github.com/user-attachments/assets/6ee7ffbd-9cb8-4f51-8ab1-5fa7e43e09e7
-
 ---
 
 ## Highlights
