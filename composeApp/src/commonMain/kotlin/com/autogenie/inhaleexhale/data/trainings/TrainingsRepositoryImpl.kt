@@ -1,67 +1,41 @@
 package com.autogenie.inhaleexhale.data.trainings
 
+import com.autogenie.inhaleexhale.data.trainings.source.GeneratedTrainingsLocalSource
 import com.autogenie.inhaleexhale.data.trainings.source.TrainingsLocalSource
-import com.autogenie.inhaleexhale.data.trainings.source.model.CategoryDto
-import com.autogenie.inhaleexhale.data.trainings.source.model.StepDto
+import com.autogenie.inhaleexhale.data.trainings.source.generator.ExerciseGenerator
 import com.autogenie.inhaleexhale.data.trainings.source.model.TrainingDto
-import com.autogenie.inhaleexhale.domain.repository.TrainingsRepository
 import com.autogenie.inhaleexhale.domain.model.Category
-import com.autogenie.inhaleexhale.domain.model.StepType
+import com.autogenie.inhaleexhale.domain.model.GeneratedExercise
 import com.autogenie.inhaleexhale.domain.model.Training
-import com.autogenie.inhaleexhale.domain.model.TrainingStep
+import com.autogenie.inhaleexhale.domain.repository.TrainingsRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 
 class TrainingsRepositoryImpl(
-    val trainingsRemoteSource: TrainingsLocalSource
+    private val localSource: TrainingsLocalSource,
+    private val generatedSource: GeneratedTrainingsLocalSource,
+    private val generator: ExerciseGenerator,
 ) : TrainingsRepository {
 
-    private val generatedTrainings = MutableStateFlow<List<Training>>(emptyList())
-
     override fun trainings(): Flow<List<Training>> = combine(
-        flow { emit(trainingsRemoteSource.fetchTrainings().map(TrainingDto::toDomain)) },
-        generatedTrainings,
+        flow { emit(localSource.fetchTrainings().map(TrainingDto::toDomain)) },
+        generatedSource.observeTrainings().map { it.map(TrainingDto::toDomain) },
     ) { builtIn, generated -> generated + builtIn }
 
     override fun training(id: String): Flow<Training?> = trainings()
         .map { trainings -> trainings.find { it.id == id } }
 
-    override fun addTraining(training: Training) {
-        generatedTrainings.update { current -> listOf(training) + current.filterNot { it.id == training.id } }
-    }
-
     override fun categories(): Flow<List<Category>> = trainings()
-        .map { trainings ->
-            trainings
-                .map { training -> training.category }
-                .distinct()
-                .toList()
+        .map { trainings -> trainings.map { it.category }.distinct() }
+
+    override suspend fun generateTraining(mood: String): GeneratedExercise? {
+        val result = generator.generate(mood) ?: return null
+        // Rule-based results are existing built-in trainings, so only new ones are saved.
+        if (result.source == GeneratedExercise.Source.OnDeviceAi) {
+            generatedSource.save(result.training.toDto())
         }
-}
-
-private fun TrainingDto.toDomain(): Training = Training(
-    id = id,
-    name = name,
-    summary = summary,
-    category = category.toDomain(),
-    description = description,
-    cycles = cycles,
-    steps = steps.map { it.toDomain() }
-)
-
-private fun StepDto.toDomain(): TrainingStep = TrainingStep(
-    type = StepType.valueOf(type.uppercase()),
-    duration = duration
-)
-
-private fun CategoryDto.toDomain(): Category = when (this) {
-    CategoryDto.Sleep -> Category.Sleep
-    CategoryDto.StressRelief -> Category.StressRelief
-    CategoryDto.Focus -> Category.Focus
-    CategoryDto.Energy -> Category.Energy
-    CategoryDto.QuickBreak -> Category.QuickBreak
+        return result
+    }
 }

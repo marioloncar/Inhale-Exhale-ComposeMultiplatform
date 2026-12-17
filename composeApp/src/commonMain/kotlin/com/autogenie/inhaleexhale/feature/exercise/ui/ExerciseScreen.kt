@@ -43,66 +43,75 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autogenie.inhaleexhale.platform.KeepScreenOn
-import com.autogenie.inhaleexhale.platform.TTS
 import com.autogenie.inhaleexhale.ui.util.toColor
 import com.autogenie.inhaleexhale.domain.model.StepType
+import com.autogenie.inhaleexhale.domain.session.SessionState
 import com.autogenie.inhaleexhale.feature.exercise.ExerciseViewModel
+import com.autogenie.inhaleexhale.feature.exercise.HapticCue
+import com.autogenie.inhaleexhale.feature.exercise.label
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseScreen(
-    exerciseId: String,
     viewModel: ExerciseViewModel,
     onBackClick: () -> Unit
 ) {
     KeepScreenOn()
 
-    LaunchedEffect(exerciseId) { viewModel.loadExercise(exerciseId) }
-
     val haptics = LocalHapticFeedback.current
-    val trainingUiModel by viewModel.training.collectAsState()
-    val training = trainingUiModel?.training ?: run {
+    LaunchedEffect(viewModel) {
+        viewModel.hapticCues.collect { cue ->
+            haptics.performHapticFeedback(
+                when (cue) {
+                    HapticCue.Light -> HapticFeedbackType.Confirm
+                    HapticCue.Strong -> HapticFeedbackType.Reject
+                }
+            )
+        }
+    }
+
+    val uiState by viewModel.uiState.collectAsState()
+    val sessionState by viewModel.sessionState.collectAsState()
+    val exercise = uiState ?: run {
         LoadingScreen()
         return
     }
+    val training = exercise.training
+    val baseColor = exercise.color.toColor()
+    val isRunning = sessionState !is SessionState.Complete
 
-    val baseColor = trainingUiModel!!.color.toColor()
-    val isInfiniteCycle = trainingUiModel!!.isInfiniteCycle
-
-    var currentStepIndex by remember { mutableStateOf(0) }
-    var currentCycle by remember { mutableStateOf(1) }
-    var isRunning by remember { mutableStateOf(true) }
     var showInfoDialog by remember { mutableStateOf(false) }
-    var startExercise by remember { mutableStateOf(true) }
-
-    val currentStep = training.steps[currentStepIndex]
-
-    var countdown by remember { mutableStateOf(3) }
-    var isCountdownFinished by remember { mutableStateOf(false) }
-
-    LaunchedEffect(startExercise) {
-        countdown = 3
-        isCountdownFinished = false
-        while (countdown > 0) {
-            haptics.vibrateShortly()
-            TTS.speak(countdown.toString())
-            delay(1000)
-            countdown--
-        }
-        haptics.vibrateShortly()
-        delay(1000)
-        isCountdownFinished = true
-    }
 
     val scale = remember { Animatable(1f) }
+
+    // The session decides what happens when; the screen only animates it.
+    LaunchedEffect(sessionState) {
+        when (val state = sessionState) {
+            is SessionState.Breathing -> {
+                val target = when (state.step.type) {
+                    StepType.INHALE -> 1.35f
+                    StepType.EXHALE -> 0.65f
+                    StepType.HOLD -> return@LaunchedEffect
+                }
+                scale.animateTo(
+                    targetValue = target,
+                    animationSpec = tween(
+                        durationMillis = state.step.duration * 1000,
+                        easing = FastOutSlowInEasing
+                    )
+                )
+            }
+            SessionState.Complete -> scale.animateTo(1f)
+            is SessionState.Countdown -> scale.snapTo(1f)
+        }
+    }
 
     val pulse: Float = if (isRunning) {
         val subtlePulse = rememberInfiniteTransition(label = "SubtlePulseTransition")
@@ -126,60 +135,6 @@ fun ExerciseScreen(
                 size = Random.nextFloat() * 6 + 2,
                 speed = Random.nextFloat() * 0.002f + 0.0005f
             )
-        }
-    }
-
-    LaunchedEffect(currentStepIndex, currentCycle, isCountdownFinished, isRunning) {
-        if (!isCountdownFinished || !isRunning) return@LaunchedEffect
-
-        delay(500)
-
-        when (currentStep.type) {
-            StepType.INHALE -> {
-                haptics.vibrateFirmly()
-                TTS.speak("Inhale")
-                scale.animateTo(
-                    targetValue = 1.35f,
-                    animationSpec = tween(
-                        durationMillis = currentStep.duration * 1000,
-                        easing = FastOutSlowInEasing
-                    )
-                )
-            }
-            StepType.EXHALE -> {
-                haptics.vibrateFirmly()
-                TTS.speak("Exhale")
-                scale.animateTo(
-                    targetValue = 0.65f,
-                    animationSpec = tween(
-                        durationMillis = currentStep.duration * 1000,
-                        easing = FastOutSlowInEasing
-                    )
-                )
-            }
-            StepType.HOLD -> {
-                haptics.vibrateFirmly()
-                TTS.speak("Hold")
-                delay(currentStep.duration * 1000L)
-            }
-        }
-
-        val lastStep = currentStepIndex == training.steps.lastIndex
-
-        if (lastStep) {
-            if (currentCycle == training.cycles) {
-                if (isInfiniteCycle) {
-                    currentCycle = 1
-                    currentStepIndex = 0
-                } else {
-                    isRunning = false
-                }
-            } else {
-                currentCycle++
-                currentStepIndex = 0
-            }
-        } else {
-            currentStepIndex++
         }
     }
 
@@ -237,32 +192,27 @@ fun ExerciseScreen(
                     .padding(bottom = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (isRunning) {
-                    Text(stepLabel(currentStep.type), fontSize = 30.sp, color = MaterialTheme.colorScheme.onBackground)
-                    Text(
-                        text = "Cycle $currentCycle / ${training.cycles}" + if (isInfiniteCycle) " (∞)" else "",
-                        fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-                    )
-                } else {
-                    LaunchedEffect(Unit) {
-                        TTS.speak("Exercise complete")
-                        scale.animateTo(1f)
+                when (val state = sessionState) {
+                    is SessionState.Breathing -> {
+                        Text(state.step.type.label(), fontSize = 30.sp, color = MaterialTheme.colorScheme.onBackground)
+                        Text(
+                            text = "Cycle ${state.cycle} / ${state.totalCycles}" + if (state.isInfinite) " (∞)" else "",
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                        )
                     }
-
-                    Text("Exercise Complete!", fontSize = 28.sp, color = MaterialTheme.colorScheme.onBackground)
-                    TextButton(onClick = {
-                        currentStepIndex = 0
-                        currentCycle = 1
-                        isRunning = true
-                        startExercise = !startExercise
-                    }) {
-                        Text("Restart Exercise", fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
+                    SessionState.Complete -> {
+                        Text("Exercise Complete!", fontSize = 28.sp, color = MaterialTheme.colorScheme.onBackground)
+                        TextButton(onClick = viewModel::onRestart) {
+                            Text("Restart Exercise", fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
+                    is SessionState.Countdown -> Unit
                 }
             }
 
-            if (!isCountdownFinished) {
+            val countdown = sessionState as? SessionState.Countdown
+            if (countdown != null) {
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -270,7 +220,7 @@ fun ExerciseScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (countdown > 0) countdown.toString() else "Start",
+                        text = if (countdown.secondsLeft > 0) countdown.secondsLeft.toString() else "Start",
                         fontSize = 64.sp,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -382,18 +332,10 @@ fun FloatingParticles(particles: List<Particle>, baseColor: Color) {
 
 data class Particle(val offset: Offset, val size: Float, val speed: Float)
 
-private fun HapticFeedback.vibrateShortly() { performHapticFeedback(HapticFeedbackType.Confirm) }
-private fun HapticFeedback.vibrateFirmly() { performHapticFeedback(HapticFeedbackType.Reject) }
 
 @Composable
 private fun LoadingScreen() {
     Box(Modifier.fillMaxSize(), Alignment.Center) {
         Text("Loading...", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
     }
-}
-
-private fun stepLabel(type: StepType): String = when (type) {
-    StepType.INHALE -> "Inhale"
-    StepType.EXHALE -> "Exhale"
-    StepType.HOLD -> "Hold"
 }

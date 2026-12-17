@@ -1,6 +1,6 @@
 package com.autogenie.inhaleexhale.data.trainings.source.generator
 
-import com.autogenie.inhaleexhale.domain.generator.GENERATED_TRAINING_ID_PREFIX
+import com.autogenie.inhaleexhale.data.trainings.source.generator.GENERATED_TRAINING_ID_PREFIX
 import com.autogenie.inhaleexhale.data.trainings.source.model.StepDto
 import com.autogenie.inhaleexhale.domain.model.Category
 import com.autogenie.inhaleexhale.domain.model.StepType

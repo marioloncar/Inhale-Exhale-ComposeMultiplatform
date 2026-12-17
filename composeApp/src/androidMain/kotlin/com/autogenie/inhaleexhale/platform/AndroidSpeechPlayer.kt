@@ -4,17 +4,10 @@ import android.content.Context
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 
-actual object TTS : TextToSpeech.OnInitListener {
+class AndroidSpeechPlayer(context: Context) : SpeechPlayer, TextToSpeech.OnInitListener {
 
-    private var tts: TextToSpeech? = null
     private var isInitialized = false
-
-    actual fun initialize(platformContext: Any?) {
-        if (platformContext !is Context) return
-        if (tts == null) {
-            tts = TextToSpeech(platformContext.applicationContext, this)
-        }
-    }
+    private val tts: TextToSpeech? = TextToSpeech(context.applicationContext, this)
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
@@ -42,7 +35,7 @@ actual object TTS : TextToSpeech.OnInitListener {
         }
     }
 
-    actual fun speak(text: String) {
+    override fun speak(text: String) {
         if (!isInitialized) return
 
         // Adding a slight delay or specific params can help clarity
@@ -54,10 +47,7 @@ actual object TTS : TextToSpeech.OnInitListener {
         )
     }
 
-    actual fun stop() {
+    override fun stop() {
         tts?.stop()
-        tts?.shutdown()
-        isInitialized = false
-        tts = null
     }
 }

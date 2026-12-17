@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.autogenie.inhaleexhale.domain.model.ThemeColors
 import com.autogenie.inhaleexhale.domain.model.UserData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -28,7 +29,7 @@ class PreferencesLocalSourceImpl(
             val colors = colorSets[themeName].orEmpty()
 
             UserData(
-                selectedTheme = themeName to colors,
+                theme = ThemeColors(name = themeName, colors = colors),
                 useInfiniteCycles = infiniteCycles
             )
         }

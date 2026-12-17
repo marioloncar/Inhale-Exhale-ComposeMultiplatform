@@ -4,14 +4,10 @@ import platform.AVFAudio.AVSpeechSynthesisVoice
 import platform.AVFAudio.AVSpeechSynthesizer
 import platform.AVFAudio.AVSpeechUtterance
 
-actual object TTS {
+class IosSpeechPlayer : SpeechPlayer {
     private val synthesizer = AVSpeechSynthesizer()
 
-    actual fun initialize(platformContext: Any?) {
-        // No context needed for iOS
-    }
-
-    actual fun speak(text: String) {
+    override fun speak(text: String) {
         val utterance = AVSpeechUtterance(string = text)
 
         // 1. Find the highest quality voice (Siri/Premium)
@@ -36,7 +32,7 @@ actual object TTS {
         synthesizer.speakUtterance(utterance)
     }
 
-    actual fun stop() {
+    override fun stop() {
         if (synthesizer.isSpeaking()) {
             synthesizer.stopSpeakingAtBoundary(platform.AVFAudio.AVSpeechBoundary.AVSpeechBoundaryImmediate)
         }

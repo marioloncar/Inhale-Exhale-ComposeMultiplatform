@@ -3,8 +3,6 @@ package com.autogenie.inhaleexhale.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.autogenie.inhaleexhale.domain.repository.PreferencesRepository
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -18,7 +16,7 @@ class SettingsViewModel(
     val uiState = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
             combine(
                 preferencesRepository.observeAvailableThemes(),
                 preferencesRepository.observeUserData(),
@@ -29,7 +27,7 @@ class SettingsViewModel(
                     _uiState.emit(
                         SettingsUiState(
                             availableThemes = availableThemes,
-                            selectedThemeId = userData.selectedTheme.first,
+                            selectedThemeId = userData.theme.name,
                             isInfiniteCycle = userData.useInfiniteCycles
                         )
                     )

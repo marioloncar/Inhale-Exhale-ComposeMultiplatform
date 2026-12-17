@@ -52,12 +52,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.autogenie.inhaleexhale.app.AppContainer
 import com.autogenie.inhaleexhale.ui.util.toColor
 import com.autogenie.inhaleexhale.domain.model.Category
 import com.autogenie.inhaleexhale.ui.component.AmbientBackground
 import com.autogenie.inhaleexhale.feature.home.HomeViewModel
-import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -407,21 +405,5 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
         modifier = modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-    )
-}
-
-@Preview
-@Composable
-fun HomeScreenPreview() {
-    HomeScreen(
-        viewModel = HomeViewModel(
-            trainingsRepository = AppContainer.trainingsRepository,
-            preferencesRepository = AppContainer.preferencesRepository,
-            exerciseGenerator = AppContainer.exerciseGenerator,
-        ),
-        onExerciseClick = {},
-        onSettingsClick = {},
-        onGetStartedClick = {},
-        onCategoryClick = {}
     )
 }

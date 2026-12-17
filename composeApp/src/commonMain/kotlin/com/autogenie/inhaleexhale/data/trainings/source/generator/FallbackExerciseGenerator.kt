@@ -1,7 +1,7 @@
 package com.autogenie.inhaleexhale.data.trainings.source.generator
 
-import com.autogenie.inhaleexhale.domain.generator.ExerciseGenerator
-import com.autogenie.inhaleexhale.domain.generator.GeneratedExercise
+import com.autogenie.inhaleexhale.data.trainings.source.generator.ExerciseGenerator
+import com.autogenie.inhaleexhale.domain.model.GeneratedExercise
 import kotlin.coroutines.cancellation.CancellationException
 
 /**

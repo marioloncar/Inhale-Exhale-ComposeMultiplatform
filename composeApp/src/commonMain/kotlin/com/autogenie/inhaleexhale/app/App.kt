@@ -8,27 +8,41 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.autogenie.inhaleexhale.ui.theme.AppTheme
+import androidx.navigation.toRoute
 import com.autogenie.inhaleexhale.feature.exercise.ExerciseViewModel
 import com.autogenie.inhaleexhale.feature.exercise.ui.ExerciseScreen
 import com.autogenie.inhaleexhale.feature.home.HomeViewModel
 import com.autogenie.inhaleexhale.feature.home.ui.HomeScreen
 import com.autogenie.inhaleexhale.feature.settings.SettingsViewModel
 import com.autogenie.inhaleexhale.feature.settings.ui.SettingsScreen
-import com.autogenie.inhaleexhale.feature.tutorial.ui.TutorialScreen
 import com.autogenie.inhaleexhale.feature.splash.SplashScreen
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import com.autogenie.inhaleexhale.feature.tutorial.ui.TutorialScreen
+import com.autogenie.inhaleexhale.ui.theme.AppTheme
+import kotlinx.serialization.Serializable
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+@Serializable
+data object HomeRoute
+
+@Serializable
+data class ExerciseRoute(val id: String)
+
+@Serializable
+data object SettingsRoute
+
+@Serializable
+data object TutorialRoute
 
 @Composable
-@Preview
 fun App() {
-    var showSplash by remember { mutableStateOf(true) }
+    var showSplash by rememberSaveable { mutableStateOf(true) }
 
     AppTheme {
         Surface(
@@ -50,55 +64,40 @@ fun App() {
 fun AppNavigation() {
     val navController = rememberNavController()
 
-    NavHost(navController, startDestination = "home") {
+    NavHost(navController, startDestination = HomeRoute) {
 
-        composable("home") {
-            val viewModel = remember {
-                HomeViewModel(
-                    trainingsRepository = AppContainer.trainingsRepository,
-                    preferencesRepository = AppContainer.preferencesRepository,
-                    exerciseGenerator = AppContainer.exerciseGenerator,
-                )
-            }
+        // koinViewModel() scopes each ViewModel to its back stack entry, so it survives
+        // rotation and is cleared when the screen is popped.
+        composable<HomeRoute> {
+            val viewModel = koinViewModel<HomeViewModel>()
 
             HomeScreen(
                 viewModel = viewModel,
-                onExerciseClick = { id -> navController.navigate("exercise/$id") },
-                onSettingsClick = { navController.navigate("settings") },
-                onGetStartedClick = { navController.navigate("tutorial") },
+                onExerciseClick = { id -> navController.navigate(ExerciseRoute(id)) },
+                onSettingsClick = { navController.navigate(SettingsRoute) },
+                onGetStartedClick = { navController.navigate(TutorialRoute) },
                 onCategoryClick = { viewModel.onCategoryClicked(it) }
             )
         }
 
-        composable("exercise/{id}") { backStackEntry ->
-            val id = backStackEntry.savedStateHandle.get<String>("id")
-                ?: return@composable
-
-            val viewModel = remember {
-                ExerciseViewModel(
-                    trainingsRepository = AppContainer.trainingsRepository,
-                    preferencesRepository = AppContainer.preferencesRepository
-                )
-            }
+        composable<ExerciseRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<ExerciseRoute>()
+            val viewModel = koinViewModel<ExerciseViewModel> { parametersOf(route.id) }
 
             ExerciseScreen(
-                exerciseId = id,
                 viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )
         }
 
-        composable(route = "settings") { backstackEntry ->
-            val settingsViewModel = remember {
-                SettingsViewModel(preferencesRepository = AppContainer.preferencesRepository)
-            }
-
+        composable<SettingsRoute> {
             SettingsScreen(
-                viewModel = settingsViewModel,
-                onBackClick = { navController.popBackStack() })
+                viewModel = koinViewModel<SettingsViewModel>(),
+                onBackClick = { navController.popBackStack() }
+            )
         }
 
-        composable("tutorial") { backstackEntry ->
+        composable<TutorialRoute> {
             TutorialScreen(onBackClick = { navController.popBackStack() })
         }
     }

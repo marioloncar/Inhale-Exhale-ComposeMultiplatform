@@ -1,6 +1,12 @@
 package com.autogenie.inhaleexhale.domain.model
 
 data class UserData(
-    val selectedTheme: Pair<String, List<String>>,
+    val theme: ThemeColors,
     val useInfiniteCycles: Boolean,
+)
+
+/** A named color theme; [colors] are ARGB hex strings such as "#FF4CAF50". */
+data class ThemeColors(
+    val name: String,
+    val colors: List<String>,
 )

@@ -33,6 +33,7 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.datastore)
             implementation(libs.mlkit.genai.prompt)
+            implementation(libs.koin.android)
         }
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -48,6 +49,9 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.datastore.core.okio)
             implementation(libs.androidx.datastore.preferences)
+            implementation(libs.koin.core)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
 
 
         }

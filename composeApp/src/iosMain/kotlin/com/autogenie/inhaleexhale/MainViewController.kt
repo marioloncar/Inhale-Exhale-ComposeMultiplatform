@@ -1,6 +1,11 @@
 package com.autogenie.inhaleexhale
 
-import com.autogenie.inhaleexhale.app.App
 import androidx.compose.ui.window.ComposeUIViewController
+import com.autogenie.inhaleexhale.app.App
+import com.autogenie.inhaleexhale.app.di.initKoin
+import platform.UIKit.UIViewController
 
-fun MainViewController() = ComposeUIViewController { App() }
+fun MainViewController(): UIViewController {
+    initKoin()
+    return ComposeUIViewController { App() }
+}

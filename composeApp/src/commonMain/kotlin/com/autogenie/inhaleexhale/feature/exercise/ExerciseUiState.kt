@@ -5,5 +5,8 @@ import com.autogenie.inhaleexhale.domain.model.Training
 data class ExerciseUiState(
     val training: Training,
     val color: String,
-    val isInfiniteCycle: Boolean
+    val isInfiniteCycle: Boolean,
 )
+
+/** Haptic feedback requested by the session; performed by the screen. */
+enum class HapticCue { Light, Strong }

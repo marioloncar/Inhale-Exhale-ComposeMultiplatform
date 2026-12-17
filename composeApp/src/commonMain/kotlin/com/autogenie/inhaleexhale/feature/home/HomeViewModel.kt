@@ -2,17 +2,15 @@ package com.autogenie.inhaleexhale.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.autogenie.inhaleexhale.domain.generator.ExerciseGenerator
-import com.autogenie.inhaleexhale.domain.generator.GeneratedExercise
-import com.autogenie.inhaleexhale.domain.generator.MAX_MOOD_LENGTH
+import com.autogenie.inhaleexhale.domain.model.Category
+import com.autogenie.inhaleexhale.domain.model.GeneratedExercise
+import com.autogenie.inhaleexhale.domain.model.MAX_MOOD_LENGTH
 import com.autogenie.inhaleexhale.domain.repository.PreferencesRepository
 import com.autogenie.inhaleexhale.domain.repository.TrainingsRepository
-import com.autogenie.inhaleexhale.domain.model.Category
-import com.autogenie.inhaleexhale.domain.model.Training
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import com.autogenie.inhaleexhale.ui.model.withThemeColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -22,44 +20,30 @@ import kotlinx.coroutines.launch
 class HomeViewModel(
     private val trainingsRepository: TrainingsRepository,
     private val preferencesRepository: PreferencesRepository,
-    private val exerciseGenerator: ExerciseGenerator,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
-    val uiState: StateFlow<HomeUiState> = _uiState
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
             combine(
                 trainingsRepository.trainings(),
-                preferencesRepository.observeUserData().map { it.selectedTheme.second },
+                preferencesRepository.observeUserData().map { it.theme.colors },
                 _uiState.map { it.selectedCategory }.distinctUntilChanged(),
             ) { trainings, colors, selectedCategory ->
-                val filteredTrainings = if (selectedCategory == null) {
-                    trainings
-                } else {
-                    trainings.filter { training ->
-                        training.category == selectedCategory
-                    }
-                }
-
-                filteredTrainings.mapIndexed { index, training ->
-                    TrainingWithColor(
-                        training = training,
-                        color = colors[index % colors.size]
-                    )
-                }
+                trainings
+                    .withThemeColors(colors)
+                    .filter { selectedCategory == null || it.training.category == selectedCategory }
+            }.collect { trainingsWithColor ->
+                _uiState.update { it.copy(trainings = trainingsWithColor) }
             }
-                .collect { trainingsWithColor ->
-                    _uiState.update { it.copy(trainings = trainingsWithColor) }
-                }
         }
 
-        viewModelScope.launch(Dispatchers.IO) {
-            trainingsRepository.categories()
-                .collect { categories ->
-                    _uiState.update { it.copy(moodCategories = categories) }
-                }
+        viewModelScope.launch {
+            trainingsRepository.categories().collect { categories ->
+                _uiState.update { it.copy(moodCategories = categories) }
+            }
         }
     }
 
@@ -75,32 +59,13 @@ class HomeViewModel(
         _uiState.update { it.copy(isGenerating = true, generationMessage = null) }
 
         viewModelScope.launch {
-            val result = exerciseGenerator.generate(trimmedMood)
-
-            if (result == null) {
-                _uiState.update {
-                    it.copy(
-                        isGenerating = false,
-                        generationMessage = "Couldn't create an exercise. Try describing how you feel differently.",
-                    )
-                }
-                return@launch
-            }
-
-            val message = when (result.source) {
-                GeneratedExercise.Source.OnDeviceAi -> {
-                    trainingsRepository.addTraining(result.training)
-                    null
-                }
-                GeneratedExercise.Source.RuleBased ->
-                    "On-device AI isn't available here, so we picked \"${result.training.name}\" for you."
-            }
+            val result = trainingsRepository.generateTraining(trimmedMood)
 
             _uiState.update {
                 it.copy(
                     isGenerating = false,
-                    generationMessage = message,
-                    generatedExerciseId = result.training.id,
+                    generationMessage = result.toMessage(),
+                    generatedExerciseId = result?.training?.id,
                 )
             }
         }
@@ -108,5 +73,12 @@ class HomeViewModel(
 
     fun onGeneratedExerciseOpened() {
         _uiState.update { it.copy(generatedExerciseId = null) }
+    }
+
+    private fun GeneratedExercise?.toMessage(): String? = when (this?.source) {
+        null -> "Couldn't create an exercise. Try describing how you feel differently."
+        GeneratedExercise.Source.OnDeviceAi -> null
+        GeneratedExercise.Source.RuleBased ->
+            "On-device AI isn't available here, so we picked \"${training.name}\" for you."
     }
 }
