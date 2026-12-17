@@ -11,4 +11,7 @@ interface TrainingsRepository {
     fun training(id: String): Flow<Training?>
 
     fun categories(): Flow<List<Category>>
+
+    /** Adds a generated training. Kept in memory for the current app session. */
+    fun addTraining(training: Training)
 }

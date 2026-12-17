@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.autogenie.inhaleexhale.core.util.TTS
 import com.autogenie.inhaleexhale.core.util.createDataStore
+import com.autogenie.inhaleexhale.data.generator.GeminiNanoExerciseGenerator
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -15,7 +16,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         TTS.initialize(platformContext = this)
-        AppContainer.initialize(dataStore = createDataStore(applicationContext))
+        AppContainer.initialize(
+            dataStore = createDataStore(applicationContext),
+            onDeviceGenerator = GeminiNanoExerciseGenerator(),
+        )
 
         setContent {
             App()

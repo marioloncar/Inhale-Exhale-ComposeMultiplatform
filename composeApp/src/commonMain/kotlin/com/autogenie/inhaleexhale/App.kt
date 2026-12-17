@@ -56,7 +56,8 @@ fun AppNavigation() {
             val viewModel = remember {
                 HomeViewModel(
                     trainingsRepository = AppContainer.trainingsRepository,
-                    preferencesRepository = AppContainer.preferencesRepository
+                    preferencesRepository = AppContainer.preferencesRepository,
+                    exerciseGenerator = AppContainer.exerciseGenerator,
                 )
             }
 

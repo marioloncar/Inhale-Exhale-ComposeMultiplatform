@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -68,6 +69,13 @@ fun HomeScreen(
     onCategoryClick: (Category) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(uiState.generatedExerciseId) {
+        uiState.generatedExerciseId?.let { id ->
+            viewModel.onGeneratedExerciseOpened()
+            onExerciseClick(id)
+        }
+    }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -104,6 +112,15 @@ fun HomeScreen(
                     FloatingGetStartedAction(
                         primaryColor = primaryColor,
                         onClick = onGetStartedClick
+                    )
+                }
+
+                item(span = { GridItemSpan(2) }) {
+                    AiMoodPrompt(
+                        primaryColor = primaryColor,
+                        isGenerating = uiState.isGenerating,
+                        message = uiState.generationMessage,
+                        onGenerate = viewModel::onGenerateExercise,
                     )
                 }
 
@@ -399,7 +416,8 @@ fun HomeScreenPreview() {
     HomeScreen(
         viewModel = HomeViewModel(
             trainingsRepository = AppContainer.trainingsRepository,
-            preferencesRepository = AppContainer.preferencesRepository
+            preferencesRepository = AppContainer.preferencesRepository,
+            exerciseGenerator = AppContainer.exerciseGenerator,
         ),
         onExerciseClick = {},
         onSettingsClick = {},

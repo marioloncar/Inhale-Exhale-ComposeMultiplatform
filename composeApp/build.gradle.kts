@@ -32,6 +32,7 @@ kotlin {
             compileOnly(compose.preview)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.datastore)
+            implementation(libs.mlkit.genai.prompt)
         }
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -52,6 +53,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }
