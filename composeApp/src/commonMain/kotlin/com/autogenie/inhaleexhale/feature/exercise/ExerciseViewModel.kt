@@ -2,11 +2,10 @@ package com.autogenie.inhaleexhale.feature.exercise
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.autogenie.inhaleexhale.data.preferences.data.model.UserData
-import com.autogenie.inhaleexhale.data.preferences.domain.PreferencesRepository
-import com.autogenie.inhaleexhale.data.trainings.domain.TrainingsRepository
-import com.autogenie.inhaleexhale.data.trainings.domain.model.Training
-import com.autogenie.inhaleexhale.feature.exercise.ui.model.ExerciseUiState
+import com.autogenie.inhaleexhale.domain.model.UserData
+import com.autogenie.inhaleexhale.domain.repository.PreferencesRepository
+import com.autogenie.inhaleexhale.domain.repository.TrainingsRepository
+import com.autogenie.inhaleexhale.domain.model.Training
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow

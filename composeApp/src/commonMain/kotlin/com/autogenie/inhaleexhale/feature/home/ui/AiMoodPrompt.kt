@@ -31,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.autogenie.inhaleexhale.data.generator.domain.MAX_MOOD_LENGTH
+import com.autogenie.inhaleexhale.domain.generator.MAX_MOOD_LENGTH
 
 @Composable
 fun AiMoodPrompt(

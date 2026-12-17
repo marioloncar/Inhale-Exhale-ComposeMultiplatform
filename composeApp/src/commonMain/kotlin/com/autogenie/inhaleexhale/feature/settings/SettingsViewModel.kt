@@ -2,8 +2,7 @@ package com.autogenie.inhaleexhale.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.autogenie.inhaleexhale.data.preferences.domain.PreferencesRepository
-import com.autogenie.inhaleexhale.feature.settings.ui.model.SettingsUiState
+import com.autogenie.inhaleexhale.domain.repository.PreferencesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -52,10 +52,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.autogenie.inhaleexhale.AppContainer
-import com.autogenie.inhaleexhale.core.util.toColor
-import com.autogenie.inhaleexhale.data.trainings.domain.model.Category
-import com.autogenie.inhaleexhale.feature.commonui.AmbientBackground
+import com.autogenie.inhaleexhale.app.AppContainer
+import com.autogenie.inhaleexhale.ui.util.toColor
+import com.autogenie.inhaleexhale.domain.model.Category
+import com.autogenie.inhaleexhale.ui.component.AmbientBackground
 import com.autogenie.inhaleexhale.feature.home.HomeViewModel
 import org.jetbrains.compose.ui.tooling.preview.Preview
 

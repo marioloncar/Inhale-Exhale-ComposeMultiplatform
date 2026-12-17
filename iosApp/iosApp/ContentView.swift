@@ -16,7 +16,7 @@ struct ContentView: View {
         ComposeView()
             .ignoresSafeArea() // Compose has own keyboard handler
             .onAppear {
-                AppContainer().initialize(dataStore: PreferencesIosKt.createDataStore())
+                AppContainer().initialize(dataStore: PreferencesIosKt.createDataStore(), onDeviceGenerator: nil)
             }
     }
 }

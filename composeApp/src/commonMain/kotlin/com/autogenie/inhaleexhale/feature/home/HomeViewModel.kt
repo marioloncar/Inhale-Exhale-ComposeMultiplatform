@@ -2,14 +2,13 @@ package com.autogenie.inhaleexhale.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.autogenie.inhaleexhale.data.generator.domain.ExerciseGenerator
-import com.autogenie.inhaleexhale.data.generator.domain.GeneratedExercise
-import com.autogenie.inhaleexhale.data.generator.domain.MAX_MOOD_LENGTH
-import com.autogenie.inhaleexhale.data.preferences.domain.PreferencesRepository
-import com.autogenie.inhaleexhale.data.trainings.domain.TrainingsRepository
-import com.autogenie.inhaleexhale.data.trainings.domain.model.Category
-import com.autogenie.inhaleexhale.data.trainings.domain.model.Training
-import com.autogenie.inhaleexhale.feature.home.ui.model.HomeUiState
+import com.autogenie.inhaleexhale.domain.generator.ExerciseGenerator
+import com.autogenie.inhaleexhale.domain.generator.GeneratedExercise
+import com.autogenie.inhaleexhale.domain.generator.MAX_MOOD_LENGTH
+import com.autogenie.inhaleexhale.domain.repository.PreferencesRepository
+import com.autogenie.inhaleexhale.domain.repository.TrainingsRepository
+import com.autogenie.inhaleexhale.domain.model.Category
+import com.autogenie.inhaleexhale.domain.model.Training
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -111,8 +110,3 @@ class HomeViewModel(
         _uiState.update { it.copy(generatedExerciseId = null) }
     }
 }
-
-data class TrainingWithColor(
-    val training: Training,
-    val color: String
-)
