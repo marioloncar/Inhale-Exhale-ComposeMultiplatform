@@ -1,6 +1,6 @@
 package com.autogenie.inhaleexhale.data.trainings.source.generator
 
-import com.autogenie.inhaleexhale.domain.model.MAX_MOOD_LENGTH
+import com.autogenie.inhaleexhale.domain.trainings.model.MAX_MOOD_LENGTH
 
 /**
  * Prompt shared by every LLM-backed generator. Kept short because on-device models

@@ -1,12 +1,12 @@
 package com.autogenie.inhaleexhale.domain.session
 
-import com.autogenie.inhaleexhale.domain.model.Category
-import com.autogenie.inhaleexhale.domain.model.StepType
-import com.autogenie.inhaleexhale.domain.model.Training
-import com.autogenie.inhaleexhale.domain.model.TrainingStep
 import com.autogenie.inhaleexhale.domain.session.SessionState.Breathing
 import com.autogenie.inhaleexhale.domain.session.SessionState.Complete
 import com.autogenie.inhaleexhale.domain.session.SessionState.Countdown
+import com.autogenie.inhaleexhale.domain.trainings.model.Category
+import com.autogenie.inhaleexhale.domain.trainings.model.StepType
+import com.autogenie.inhaleexhale.domain.trainings.model.Training
+import com.autogenie.inhaleexhale.domain.trainings.model.TrainingStep
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.currentTime

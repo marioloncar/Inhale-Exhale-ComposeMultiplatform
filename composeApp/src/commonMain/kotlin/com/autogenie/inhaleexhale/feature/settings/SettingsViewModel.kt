@@ -2,7 +2,7 @@ package com.autogenie.inhaleexhale.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.autogenie.inhaleexhale.domain.repository.PreferencesRepository
+import com.autogenie.inhaleexhale.domain.preferences.PreferencesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine

@@ -1,11 +1,11 @@
 package com.autogenie.inhaleexhale.data.trainings.source.generator
 
 import com.autogenie.inhaleexhale.data.trainings.source.generator.GENERATED_TRAINING_ID_PREFIX
-import com.autogenie.inhaleexhale.data.trainings.source.model.StepDto
-import com.autogenie.inhaleexhale.domain.model.Category
-import com.autogenie.inhaleexhale.domain.model.StepType
-import com.autogenie.inhaleexhale.domain.model.Training
-import com.autogenie.inhaleexhale.domain.model.TrainingStep
+import com.autogenie.inhaleexhale.data.trainings.source.local.dto.StepDto
+import com.autogenie.inhaleexhale.domain.trainings.model.Category
+import com.autogenie.inhaleexhale.domain.trainings.model.StepType
+import com.autogenie.inhaleexhale.domain.trainings.model.Training
+import com.autogenie.inhaleexhale.domain.trainings.model.TrainingStep
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.random.Random

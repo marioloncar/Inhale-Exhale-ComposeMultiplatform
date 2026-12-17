@@ -1,9 +1,10 @@
 package com.autogenie.inhaleexhale.app.di
 
+import com.autogenie.inhaleexhale.core.platform.IosSpeechPlayer
+import com.autogenie.inhaleexhale.core.platform.SpeechPlayer
+import com.autogenie.inhaleexhale.core.platform.createDataStore
+import com.autogenie.inhaleexhale.data.trainings.di.ON_DEVICE_GENERATORS
 import com.autogenie.inhaleexhale.data.trainings.source.generator.ExerciseGenerator
-import com.autogenie.inhaleexhale.platform.IosSpeechPlayer
-import com.autogenie.inhaleexhale.platform.SpeechPlayer
-import com.autogenie.inhaleexhale.platform.createDataStore
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module

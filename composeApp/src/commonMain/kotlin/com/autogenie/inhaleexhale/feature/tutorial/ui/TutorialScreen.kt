@@ -43,7 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.autogenie.inhaleexhale.domain.model.StepType
+import com.autogenie.inhaleexhale.domain.trainings.model.StepType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 

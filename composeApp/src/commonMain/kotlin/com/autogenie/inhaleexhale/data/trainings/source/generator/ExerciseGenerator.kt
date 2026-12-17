@@ -1,6 +1,6 @@
 package com.autogenie.inhaleexhale.data.trainings.source.generator
 
-import com.autogenie.inhaleexhale.domain.model.GeneratedExercise
+import com.autogenie.inhaleexhale.domain.trainings.model.GeneratedExercise
 
 /**
  * A data source that creates a training from a description of how the user feels.

@@ -48,7 +48,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.autogenie.inhaleexhale.ui.util.toColor
+import com.autogenie.inhaleexhale.core.ui.util.toColor
 import com.autogenie.inhaleexhale.feature.settings.SettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)

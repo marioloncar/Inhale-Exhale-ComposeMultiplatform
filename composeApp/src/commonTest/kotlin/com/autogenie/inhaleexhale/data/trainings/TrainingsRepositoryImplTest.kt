@@ -1,12 +1,13 @@
 package com.autogenie.inhaleexhale.data.trainings
 
-import com.autogenie.inhaleexhale.data.trainings.source.GeneratedTrainingsLocalSource
-import com.autogenie.inhaleexhale.data.trainings.source.TrainingsLocalSource
+import com.autogenie.inhaleexhale.data.trainings.mapper.toDomain
 import com.autogenie.inhaleexhale.data.trainings.source.generator.ExerciseGenerator
-import com.autogenie.inhaleexhale.data.trainings.source.model.CategoryDto
-import com.autogenie.inhaleexhale.data.trainings.source.model.StepDto
-import com.autogenie.inhaleexhale.data.trainings.source.model.TrainingDto
-import com.autogenie.inhaleexhale.domain.model.GeneratedExercise
+import com.autogenie.inhaleexhale.data.trainings.source.local.GeneratedTrainingsLocalSource
+import com.autogenie.inhaleexhale.data.trainings.source.local.TrainingsLocalSource
+import com.autogenie.inhaleexhale.data.trainings.source.local.dto.CategoryDto
+import com.autogenie.inhaleexhale.data.trainings.source.local.dto.StepDto
+import com.autogenie.inhaleexhale.data.trainings.source.local.dto.TrainingDto
+import com.autogenie.inhaleexhale.domain.trainings.model.GeneratedExercise
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first

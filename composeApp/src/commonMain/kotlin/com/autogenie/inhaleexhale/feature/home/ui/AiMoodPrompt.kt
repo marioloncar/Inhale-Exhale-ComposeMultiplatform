@@ -43,7 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.autogenie.inhaleexhale.domain.model.MAX_MOOD_LENGTH
+import com.autogenie.inhaleexhale.domain.trainings.model.MAX_MOOD_LENGTH
 
 /** One-tap starting points that also show what kind of text the AI understands. */
 private val moodSuggestions = listOf("Can't sleep", "Anxious", "Need to focus", "Low energy", "Overwhelmed")

@@ -1,11 +1,11 @@
 package com.autogenie.inhaleexhale.data.trainings.source.generator
 
 import com.autogenie.inhaleexhale.data.trainings.source.generator.ExerciseGenerator
-import com.autogenie.inhaleexhale.domain.model.GeneratedExercise
-import com.autogenie.inhaleexhale.domain.model.Category
-import com.autogenie.inhaleexhale.domain.model.StepType
-import com.autogenie.inhaleexhale.domain.model.Training
-import com.autogenie.inhaleexhale.domain.model.TrainingStep
+import com.autogenie.inhaleexhale.domain.trainings.model.Category
+import com.autogenie.inhaleexhale.domain.trainings.model.GeneratedExercise
+import com.autogenie.inhaleexhale.domain.trainings.model.StepType
+import com.autogenie.inhaleexhale.domain.trainings.model.Training
+import com.autogenie.inhaleexhale.domain.trainings.model.TrainingStep
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

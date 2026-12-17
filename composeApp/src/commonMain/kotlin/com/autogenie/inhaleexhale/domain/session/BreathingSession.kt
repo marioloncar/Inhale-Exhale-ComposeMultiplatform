@@ -1,8 +1,8 @@
 package com.autogenie.inhaleexhale.domain.session
 
-import com.autogenie.inhaleexhale.domain.model.StepType
-import com.autogenie.inhaleexhale.domain.model.Training
-import com.autogenie.inhaleexhale.domain.model.TrainingStep
+import com.autogenie.inhaleexhale.domain.trainings.model.StepType
+import com.autogenie.inhaleexhale.domain.trainings.model.Training
+import com.autogenie.inhaleexhale.domain.trainings.model.TrainingStep
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow

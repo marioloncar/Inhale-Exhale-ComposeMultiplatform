@@ -79,14 +79,13 @@ flowchart LR
     Exercise --> TTS
 ```
 
-| Layer | What it contains |
+| Package | What it contains |
 |---|---|
-| `app/` | `App.kt` (type-safe navigation with `@Serializable` routes) and the Koin modules (`expect val platformModule`) |
-| `domain/` | Models, repository interfaces, and `BreathingSession`, the pure session logic modeled as a cold `Flow<SessionState>` |
-| `data/` | Repository implementations, the bundled training source, DataStore sources, and the AI generator chain |
-| `feature/` | One package per screen (`home`, `exercise`, `settings`, `tutorial`, `splash`), each with a ViewModel, a UI state and composables |
-| `ui/` | Theme, shared components (`BreathWave`, `AmbientBackground`), and UI models |
-| `platform/` | `actual` code for Android and iOS: speech, keep-screen-on, preferences |
+| `app/` | `App`, `navigation/AppNavigation` (NavHost), and `di/` (Koin startup and `expect val platformModule`) |
+| `core/` | Shared, feature-agnostic code: `core/ui` (theme, `BreathWave`, `AmbientBackground`, utils) and `core/platform` (`expect`/`actual` speech, DataStore, keep-screen-on) |
+| `domain/<area>/` | `trainings` and `preferences`: repository interfaces and `model/`; `session/` holds `BreathingSession`, the pure session logic modeled as a cold `Flow<SessionState>` |
+| `data/<area>/` | `*RepositoryImpl`, `di/`, `mapper/`, `source/local` (bundled JSON, DataStore, `dto/`), and the AI `source/generator` chain |
+| `feature/<screen>/` | `home`, `exercise`, `settings`, `tutorial`, `splash`: ViewModel and UI state, plus `di/`, `navigation/` (the screen's `@Serializable` route) and `ui/` |
 
 ### AI generation pipeline
 

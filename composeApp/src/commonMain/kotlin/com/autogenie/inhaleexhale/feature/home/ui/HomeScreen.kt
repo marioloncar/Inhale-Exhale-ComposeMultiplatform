@@ -1,16 +1,5 @@
 package com.autogenie.inhaleexhale.feature.home.ui
 
-import androidx.compose.foundation.layout.offset
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
-import com.autogenie.inhaleexhale.domain.model.Training
-import com.autogenie.inhaleexhale.ui.component.BreathWave
-import com.autogenie.inhaleexhale.ui.model.durationLabel
-import com.autogenie.inhaleexhale.ui.model.icon
-import com.autogenie.inhaleexhale.ui.model.label
-import com.autogenie.inhaleexhale.ui.model.rhythm
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -23,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Healing
@@ -52,21 +43,30 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.autogenie.inhaleexhale.ui.util.toColor
-import com.autogenie.inhaleexhale.domain.model.Category
-import com.autogenie.inhaleexhale.ui.component.AmbientBackground
+import androidx.compose.ui.unit.sp
+import com.autogenie.inhaleexhale.core.ui.component.AmbientBackground
+import com.autogenie.inhaleexhale.core.ui.component.BreathWave
+import com.autogenie.inhaleexhale.core.ui.util.toColor
+import com.autogenie.inhaleexhale.domain.trainings.model.Category
+import com.autogenie.inhaleexhale.domain.trainings.model.Training
 import com.autogenie.inhaleexhale.feature.home.HomeViewModel
+import com.autogenie.inhaleexhale.feature.home.model.durationLabel
+import com.autogenie.inhaleexhale.feature.home.model.icon
+import com.autogenie.inhaleexhale.feature.home.model.label
+import com.autogenie.inhaleexhale.feature.home.model.rhythm
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

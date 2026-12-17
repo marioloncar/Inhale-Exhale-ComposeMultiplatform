@@ -1,6 +1,6 @@
 package com.autogenie.inhaleexhale.feature.exercise
 
-import com.autogenie.inhaleexhale.domain.model.Training
+import com.autogenie.inhaleexhale.domain.trainings.model.Training
 
 data class ExerciseUiState(
     val training: Training,

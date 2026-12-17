@@ -1,8 +1,8 @@
 package com.autogenie.inhaleexhale.data.preferences
 
-import com.autogenie.inhaleexhale.domain.model.UserData
-import com.autogenie.inhaleexhale.data.preferences.source.PreferencesLocalSource
-import com.autogenie.inhaleexhale.domain.repository.PreferencesRepository
+import com.autogenie.inhaleexhale.data.preferences.source.local.PreferencesLocalSource
+import com.autogenie.inhaleexhale.domain.preferences.PreferencesRepository
+import com.autogenie.inhaleexhale.domain.preferences.model.UserData
 import kotlinx.coroutines.flow.Flow
 
 class PreferencesRepositoryImpl(
