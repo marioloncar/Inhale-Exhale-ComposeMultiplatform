@@ -1,5 +1,6 @@
 package com.autogenie.inhaleexhale.data.trainings
 
+import com.autogenie.inhaleexhale.data.trainings.source.generator.GENERATED_TRAINING_ID_PREFIX
 import com.autogenie.inhaleexhale.data.trainings.source.model.CategoryDto
 import com.autogenie.inhaleexhale.data.trainings.source.model.StepDto
 import com.autogenie.inhaleexhale.data.trainings.source.model.TrainingDto
@@ -16,6 +17,7 @@ internal fun TrainingDto.toDomain(): Training = Training(
     description = description,
     cycles = cycles,
     steps = steps.map { it.toDomain() },
+    isGenerated = id.startsWith(GENERATED_TRAINING_ID_PREFIX),
 )
 
 internal fun Training.toDto(): TrainingDto = TrainingDto(

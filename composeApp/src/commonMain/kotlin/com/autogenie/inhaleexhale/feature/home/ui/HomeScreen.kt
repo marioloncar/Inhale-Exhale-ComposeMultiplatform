@@ -1,5 +1,16 @@
 package com.autogenie.inhaleexhale.feature.home.ui
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.autogenie.inhaleexhale.domain.model.Training
+import com.autogenie.inhaleexhale.ui.component.BreathWave
+import com.autogenie.inhaleexhale.ui.model.durationLabel
+import com.autogenie.inhaleexhale.ui.model.icon
+import com.autogenie.inhaleexhale.ui.model.label
+import com.autogenie.inhaleexhale.ui.model.rhythm
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -107,18 +118,18 @@ fun HomeScreen(
             ) {
 
                 item(span = { GridItemSpan(2) }) {
-                    FloatingGetStartedAction(
-                        primaryColor = primaryColor,
-                        onClick = onGetStartedClick
-                    )
-                }
-
-                item(span = { GridItemSpan(2) }) {
                     AiMoodPrompt(
                         primaryColor = primaryColor,
                         isGenerating = uiState.isGenerating,
                         message = uiState.generationMessage,
                         onGenerate = viewModel::onGenerateExercise,
+                    )
+                }
+
+                item(span = { GridItemSpan(2) }) {
+                    FloatingGetStartedAction(
+                        primaryColor = primaryColor,
+                        onClick = onGetStartedClick
                     )
                 }
 
@@ -147,8 +158,7 @@ fun HomeScreen(
                         )
                     ) {
                         FlowExerciseCard(
-                            title = training.training.name,
-                            description = training.training.summary,
+                            training = training.training,
                             color = training.color.toColor(),
                             onClick = { onExerciseClick(training.training.id) }
                         )
@@ -188,22 +198,14 @@ fun GoalChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        val icon = when (category) {
-            Category.Sleep -> Icons.Default.Nightlight
-            Category.StressRelief -> Icons.Default.Healing
-            Category.Focus -> Icons.Default.SelfImprovement
-            Category.Energy -> Icons.Default.Bolt
-            Category.QuickBreak -> Icons.Default.Book
-        }
-
         Icon(
-            imageVector = icon,
+            imageVector = category.icon,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
             tint = contentColor
         )
         Text(
-            text = category.name,
+            text = category.label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Medium,
             color = contentColor
@@ -333,64 +335,105 @@ fun FloatingGetStartedAction(primaryColor: Color, onClick: () -> Unit) {
 
 @Composable
 fun FlowExerciseCard(
-    title: String,
-    description: String,
+    training: Training,
     color: Color,
     onClick: () -> Unit
 ) {
-    val gradient = Brush.verticalGradient(
-        colors = listOf(
-            color.copy(alpha = 1.0f),
-            color.copy(alpha = 0.5f)
-        )
+    val gradient = Brush.linearGradient(
+        colors = listOf(color, color.copy(alpha = 0.62f), color.copy(alpha = 0.38f)),
+        start = Offset.Zero,
+        end = Offset(0f, Float.POSITIVE_INFINITY),
     )
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(240.dp)
+            .height(248.dp)
             .clickable { onClick() },
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(8.dp)
+        shape = RoundedCornerShape(28.dp),
+        elevation = CardDefaults.cardElevation(6.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(gradient)
-                .padding(16.dp)
         ) {
+            // Soft light in the corner gives the flat gradient some depth.
             Box(
                 modifier = Modifier
-                    .size(60.dp)
-                    .align(Alignment.BottomEnd)
-                    .background(color.copy(alpha = 0.3f), CircleShape)
+                    .size(160.dp)
+                    .offset(x = 70.dp, y = (-60).dp)
+                    .align(Alignment.TopEnd)
+                    .background(
+                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.28f), Color.Transparent)),
+                        CircleShape
+                    )
             )
 
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Icon(
-                    imageVector = Icons.Default.Book,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (training.isGenerated) Icons.Default.AutoAwesome else training.category.icon,
+                        contentDescription = if (training.isGenerated) "Created by AI" else training.category.label,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = training.durationLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                        modifier = Modifier
+                            .background(Color.White.copy(alpha = 0.22f), CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+
+                // The exercise's rhythm, drawn as a wave that runs edge to edge.
+                BreathWave(
+                    steps = training.steps,
+                    color = Color.White,
+                    strokeWidth = 2.5.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
                 )
 
-                Column {
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 2
+                        text = training.rhythm,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.sp,
+                        color = Color.White.copy(alpha = 0.85f)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = training.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 20.sp
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = training.summary,
+                        style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.8f),
-                        maxLines = 4
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

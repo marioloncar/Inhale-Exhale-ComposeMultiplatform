@@ -1,5 +1,13 @@
 package com.autogenie.inhaleexhale.feature.exercise.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import com.autogenie.inhaleexhale.ui.component.BreathWave
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -113,6 +121,28 @@ fun ExerciseScreen(
         }
     }
 
+    // Linear 0..1 progress through the current step; drives the ring, timer and wave marker.
+    val stepProgress = remember { Animatable(0f) }
+    LaunchedEffect(sessionState) {
+        when (val state = sessionState) {
+            is SessionState.Breathing -> {
+                stepProgress.snapTo(0f)
+                stepProgress.animateTo(1f, tween(state.step.duration * 1000, easing = LinearEasing))
+            }
+            SessionState.Complete -> stepProgress.snapTo(1f)
+            is SessionState.Countdown -> stepProgress.snapTo(0f)
+        }
+    }
+    val breathing = sessionState as? SessionState.Breathing
+    val cycleProgress = when (val state = sessionState) {
+        is SessionState.Breathing -> {
+            val elapsedBefore = training.steps.take(state.stepIndex).sumOf { it.duration }
+            (elapsedBefore + stepProgress.value * state.step.duration) / training.cycleSeconds
+        }
+        SessionState.Complete -> 1f
+        is SessionState.Countdown -> 0f
+    }
+
     val pulse: Float = if (isRunning) {
         val subtlePulse = rememberInfiniteTransition(label = "SubtlePulseTransition")
         subtlePulse.animateFloat(
@@ -186,12 +216,55 @@ fun ExerciseScreen(
                     .blur(8.dp)
             )
 
+            // Progress through the current step, drawn around the orb.
+            val ringColor = MaterialTheme.colorScheme.onBackground
+            Canvas(Modifier.size(320.dp)) {
+                val stroke = 4.dp.toPx()
+                val arcSize = Size(size.width - stroke, size.height - stroke)
+                val topLeft = Offset(stroke / 2, stroke / 2)
+                drawArc(
+                    color = ringColor.copy(alpha = 0.08f),
+                    startAngle = 0f, sweepAngle = 360f, useCenter = false,
+                    topLeft = topLeft, size = arcSize, style = Stroke(stroke),
+                )
+                if (breathing != null) {
+                    drawArc(
+                        color = baseColor,
+                        startAngle = -90f, sweepAngle = 360f * stepProgress.value, useCenter = false,
+                        topLeft = topLeft, size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round),
+                    )
+                }
+            }
+
+            if (breathing != null) {
+                val secondsLeft = (breathing.step.duration - (stepProgress.value * breathing.step.duration).toInt())
+                    .coerceAtLeast(1)
+                Text(
+                    text = secondsLeft.toString(),
+                    fontSize = 72.sp,
+                    fontWeight = FontWeight.Light,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f)
+                )
+            }
+
             Column(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                if (sessionState !is SessionState.Countdown) {
+                    // The whole cycle as a timeline, with a marker at the current moment.
+                    BreathWave(
+                        steps = training.steps,
+                        color = baseColor,
+                        progress = cycleProgress,
+                        modifier = Modifier
+                            .width(240.dp)
+                            .height(44.dp)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
                 when (val state = sessionState) {
                     is SessionState.Breathing -> {
                         Text(state.step.type.label(), fontSize = 30.sp, color = MaterialTheme.colorScheme.onBackground)

@@ -56,6 +56,7 @@ object GeneratedTrainingParser {
             description = dto.description.clean(maxLength = 400),
             cycles = cycles,
             steps = steps,
+            isGenerated = true,
         )
     }
 
