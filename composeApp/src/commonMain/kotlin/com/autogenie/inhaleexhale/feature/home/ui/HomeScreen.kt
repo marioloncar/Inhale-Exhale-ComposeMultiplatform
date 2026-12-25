@@ -26,11 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Healing
 import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,8 +72,7 @@ import com.autogenie.inhaleexhale.feature.home.model.rhythm
 fun HomeScreen(
     viewModel: HomeViewModel,
     onExerciseClick: (String) -> Unit,
-    onSettingsClick: () -> Unit,
-    onGetStartedClick: () -> Unit,
+    onTutorialClick: () -> Unit,
     onCategoryClick: (Category) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -102,7 +100,7 @@ fun HomeScreen(
             topBar = {
                 MinimalFloatingTopBar(
                     title = "Inhale - Exhale",
-                    onSettingsClick = onSettingsClick,
+                    onTutorialClick = onTutorialClick,
                     scrollBehavior = scrollBehavior
                 )
             }
@@ -126,12 +124,6 @@ fun HomeScreen(
                     )
                 }
 
-                item(span = { GridItemSpan(2) }) {
-                    FloatingGetStartedAction(
-                        primaryColor = primaryColor,
-                        onClick = onGetStartedClick
-                    )
-                }
 
                 item(span = { GridItemSpan(2) }) {
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -250,7 +242,7 @@ fun MoodGoalSelectionRow(
 @OptIn(ExperimentalMaterial3Api::class)
 fun MinimalFloatingTopBar(
     title: String,
-    onSettingsClick: () -> Unit,
+    onTutorialClick: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior
 ) {
     TopAppBar(
@@ -263,10 +255,10 @@ fun MinimalFloatingTopBar(
             )
         },
         actions = {
-            IconButton(onClick = onSettingsClick) {
+            IconButton(onClick = onTutorialClick) {
                 Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Settings",
+                    imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                    contentDescription = "Breathing guide",
                     tint = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -277,60 +269,6 @@ fun MinimalFloatingTopBar(
         ),
         scrollBehavior = scrollBehavior
     )
-}
-
-@Composable
-fun FloatingGetStartedAction(primaryColor: Color, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp)
-            .clickable { onClick() }
-            .graphicsLayer {
-                shadowElevation = 8f
-                shape = RoundedCornerShape(24.dp)
-                clip = true
-            },
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            primaryColor.copy(alpha = 0.95f),
-                            primaryColor.copy(alpha = 0.7f)
-                        )
-                    )
-                )
-                .padding(20.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Book,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = "Breathing Tutorial & Guide",
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Learn the basics and how to use the app.",
-                        color = Color.White.copy(alpha = 0.8f),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable

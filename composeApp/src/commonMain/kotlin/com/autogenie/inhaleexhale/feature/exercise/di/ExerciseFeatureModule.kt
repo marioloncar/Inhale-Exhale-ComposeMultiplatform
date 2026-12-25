@@ -6,5 +6,5 @@ import org.koin.dsl.module
 
 val exerciseFeatureModule = module {
 
-    viewModel { (exerciseId: String) -> ExerciseViewModel(exerciseId, get(), get(), get()) }
+    viewModel { (exerciseId: String) -> ExerciseViewModel(exerciseId, get(), get(), get(), get(), get()) }
 }

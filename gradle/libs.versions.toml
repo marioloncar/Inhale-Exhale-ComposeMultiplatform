@@ -18,6 +18,12 @@ kotlin = "2.2.21"
 kotlinx-coroutines = "1.10.2"
 mlkit-genai-prompt = "1.0.0"
 koin = "4.1.1"
+ksp = "2.3.16"
+# 0.8+ is built with Kotlin 2.3, which Kotlin/Native 2.2 can't read; bump together with Kotlin.
+kotlinx-datetime = "0.7.1"
+room = "2.8.5"
+# Keep in line with what Room depends on (Room 2.8.5 -> sqlite 2.6.2); 2.7 needs Kotlin 2.3 on iOS.
+sqlite = "2.6.2"
 navigation = "2.9.1"
 serialization = "1.9.0"
 
@@ -45,6 +51,10 @@ koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
 androidx-navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigation" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
@@ -54,3 +64,5 @@ composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMul
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room = { id = "androidx.room", version.ref = "room" }

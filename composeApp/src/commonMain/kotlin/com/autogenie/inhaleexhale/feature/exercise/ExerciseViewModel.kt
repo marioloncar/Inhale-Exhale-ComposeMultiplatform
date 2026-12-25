@@ -2,8 +2,10 @@ package com.autogenie.inhaleexhale.feature.exercise
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.autogenie.inhaleexhale.core.coroutines.ApplicationScope
 import com.autogenie.inhaleexhale.core.platform.SpeechPlayer
 import com.autogenie.inhaleexhale.core.ui.model.withThemeColors
+import com.autogenie.inhaleexhale.domain.history.SessionHistoryRepository
 import com.autogenie.inhaleexhale.domain.preferences.PreferencesRepository
 import com.autogenie.inhaleexhale.domain.session.BreathingCues
 import com.autogenie.inhaleexhale.domain.session.BreathingSession
@@ -26,6 +28,8 @@ class ExerciseViewModel(
     private val trainingsRepository: TrainingsRepository,
     private val preferencesRepository: PreferencesRepository,
     private val speechPlayer: SpeechPlayer,
+    private val sessionHistoryRepository: SessionHistoryRepository,
+    private val applicationScope: ApplicationScope,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ExerciseUiState?>(null)
@@ -40,6 +44,10 @@ class ExerciseViewModel(
     val hapticCues: SharedFlow<HapticCue> = _hapticCues.asSharedFlow()
 
     private var sessionJob: Job? = null
+
+    /** Seconds of fully finished steps in the running session; the step in progress isn't counted yet. */
+    private var breathedSeconds = 0
+    private var currentStepSeconds = 0
 
     private val cues = object : BreathingCues {
         override fun countdownTick(secondsLeft: Int) {
@@ -85,14 +93,51 @@ class ExerciseViewModel(
     private fun startSession() {
         val state = _uiState.value ?: return
         sessionJob?.cancel()
+        // Restarting mid-way still counts what was breathed so far.
+        recordSession()
         sessionJob = viewModelScope.launch {
             BreathingSession(state.training, state.isInfiniteCycle, cues)
                 .states()
-                .collect { _sessionState.value = it }
+                .collect { sessionState ->
+                    trackProgress(sessionState)
+                    _sessionState.value = sessionState
+                }
+        }
+    }
+
+    private fun trackProgress(state: SessionState) {
+        when (state) {
+            is SessionState.Countdown -> Unit
+            is SessionState.Breathing -> {
+                breathedSeconds += currentStepSeconds
+                currentStepSeconds = state.step.duration
+            }
+            SessionState.Complete -> {
+                breathedSeconds += currentStepSeconds
+                currentStepSeconds = 0
+                recordSession()
+            }
+        }
+    }
+
+    /**
+     * Saves the breathed time and resets the counters, so each session is saved at most once.
+     * Infinite-cycle sessions never complete, so they're saved when the user leaves or restarts.
+     */
+    private fun recordSession() {
+        val training = _uiState.value?.training ?: return
+        val seconds = breathedSeconds
+        breathedSeconds = 0
+        currentStepSeconds = 0
+        if (seconds == 0) return
+        // Not viewModelScope: this also runs from onCleared, after that scope is cancelled.
+        applicationScope.launch {
+            sessionHistoryRepository.recordSession(training.id, training.name, seconds)
         }
     }
 
     override fun onCleared() {
+        recordSession()
         speechPlayer.stop()
     }
 }
