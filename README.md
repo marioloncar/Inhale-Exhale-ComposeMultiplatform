@@ -1,38 +1,81 @@
-# Inhale – Exhale
+<p align="center">
+  <img src="art/app-icon.svg" width="96" alt="Inhale – Exhale app icon: a breath wave with a progress dot" />
+</p>
 
-**A guided breathing app for Android and iOS. It builds breathing exercises from how you say you feel, using AI that runs on the device.**
-
-Built with **Kotlin Multiplatform** and **Compose Multiplatform**. Almost all of the code is shared: UI, state, session logic and data. Only speech, haptics, storage and the AI model are platform-specific.
+<h1 align="center">Inhale – Exhale</h1>
 
 <p align="center">
-  <img src="docs/home.png" width="270" alt="Home screen with the AI mood prompt and breath-wave exercise cards" />
-  &nbsp;&nbsp;&nbsp;
-  <img src="docs/exercise.png" width="270" alt="Exercise screen with the breathing orb, progress ring and live breath wave" />
+  <b>A guided breathing app for Android and iOS that builds exercises from how you say you feel, using AI that runs on the device.</b><br/>
+  Kotlin Multiplatform · Compose Multiplatform · Gemini Nano · Room · Koin
 </p>
+
+<p align="center">
+  <img src="docs/ai-generate.gif" width="240" alt="Typing 'mind racing, need to sleep' generates a 4-7-8 breathing exercise that starts right away" />
+  &nbsp;&nbsp;
+  <img src="docs/breathing.gif" width="240" alt="A breathing session: the orb grows and shrinks with each breath while a dot follows the breath wave" />
+  &nbsp;&nbsp;
+  <img src="docs/progress.png" width="240" alt="Progress tab with a 6-day streak, a weekly bar chart, totals and recent sessions" />
+</p>
+
+Almost all of the code is shared between Android and iOS: UI, state, session logic, the database and the AI fallback chain. Only speech, haptics, file locations and the on-device model are platform-specific.
 
 ---
 
 ## Highlights
 
 ### ✨ AI exercise generator, on the device
-Type how you feel ("can't sleep, mind is racing") or tap a mood chip. You get a breathing exercise built for that mood.
+Type how you feel ("mind racing, need to sleep") or tap a mood chip. You get a breathing exercise built for that mood, and it starts right away.
 
 - On Android it runs **Gemini Nano** through the **ML Kit GenAI Prompt API**. Nothing leaves the phone, there is no API key, and it costs nothing.
-- **It never leaves the user with nothing.** If the on-device model isn't available or returns bad output, a rule-based generator that matches mood keywords takes over.
-- **The model's output is checked against safety limits** before it can become an exercise (see below).
-- AI-generated exercises are saved with DataStore and appear on Home marked with a ✨ icon.
+- **It never leaves the user with nothing.** If the on-device model isn't available or returns bad output, a rule-based generator that matches mood keywords takes over, and the app says so.
+- **The model's output is checked against safety limits** before it can become an exercise (see [below](#ai-generation-pipeline)).
+- Generated exercises are saved and appear on Home marked with a ✨ icon.
+
+### 🔥 Progress and streaks
+Every finished session is saved to a **Room** database (Room KMP, shared by Android and iOS). The Progress tab shows:
+
+- the current streak, which survives until the day is over, so it doesn't reset in the morning before you've breathed
+- a bar chart of the last 7 days
+- total sessions, minutes and best streak
+- recent sessions
+
+Streaks are calculated by `HistoryStatsCalculator`, a pure function with no clock or database inside. That makes the edge cases easy to unit test: missed days, several sessions on one day, month boundaries and time zones.
 
 ### 🌊 Breath waves
-Every exercise card draws its own rhythm as a curve on a Compose `Canvas`: rising for inhale, flat for hold, falling for exhale. You can see what Box Breathing (4·4·4·4) or 4‑7‑8 feels like before you start. During a session the same wave becomes a timeline, with a dot that follows your breath.
+Every exercise card draws its own rhythm as a curve on a Compose `Canvas`: rising for inhale, flat for hold, falling for exhale. You can see what Box Breathing (4·4·4·4) or 4‑7‑8 feels like before you start. During a session the same wave becomes a timeline, with a dot that follows your breath. The wave is also the app icon and the splash animation.
 
 ### 🫁 Breathing session
 - A 3‑2‑1 countdown, then inhale, hold and exhale steps, with either a set number of cycles or infinite mode
 - An animated orb, a ring showing session progress, and the seconds remaining
 - Spoken cues through platform text-to-speech, plus light and firm haptics
-- Survives rotation and other configuration changes: the session is owned by the ViewModel
+- Survives rotation and other configuration changes, because the session is owned by the ViewModel
+- Infinite-mode sessions, which never "complete", are still recorded when you leave
 
-### 🎨 Theming
-Each exercise has its own color theme, with an ambient animated background and color sets you can switch in Settings.
+### 🎨 Design
+<p>
+  <img src="docs/splash.gif" width="200" align="right" alt="Splash screen: the breath wave draws itself on a green gradient, then the name fades in" />
+</p>
+
+- **Bottom navigation** with three tabs: Breathe, Progress and Settings. The bar slides away during an exercise so it stays distraction free.
+- **The icon and the splash share one source**, [`art/app-icon.svg`](art/app-icon.svg). The Android adaptive icon (including a monochrome layer for themed icons) mirrors it as vectors, and the splash draws the same wave.
+- On Android 12+, the system splash uses the same green, so there is no white flash before the animation.
+- Each exercise has its own color, with an ambient animated background and five color themes to choose from.
+
+<br clear="right"/>
+
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/home.png" width="200" alt="Breathe tab: AI mood prompt, mood categories and breath-wave exercise cards" />
+  &nbsp;
+  <img src="docs/exercise.png" width="200" alt="Exercise screen: breathing orb, progress ring and live breath wave" />
+  &nbsp;
+  <img src="docs/progress.png" width="200" alt="Progress tab: streak, weekly chart, stats and recent sessions" />
+  &nbsp;
+  <img src="docs/themes.png" width="200" alt="Theme picker with five color themes" />
+</p>
 
 ---
 
@@ -49,25 +92,26 @@ flowchart LR
     subgraph UI["feature/* (Compose + ViewModels)"]
         Home[HomeViewModel]
         Exercise[ExerciseViewModel]
+        Progress[ProgressViewModel]
         Settings[SettingsViewModel]
     end
 
     subgraph Domain["domain"]
-        Repo[[TrainingsRepository<br/>PreferencesRepository]]
+        Repo[[TrainingsRepository<br/>SessionHistoryRepository<br/>PreferencesRepository]]
         Session[BreathingSession<br/>Flow&lt;SessionState&gt;]
-        Models[Training · GeneratedExercise]
+        Stats[HistoryStatsCalculator]
     end
 
     subgraph Data["data"]
-        Impl[TrainingsRepositoryImpl]
+        Impl[Repository implementations]
         Local[(Bundled trainings JSON)]
-        Saved[(DataStore<br/>generated trainings)]
+        Store[(DataStore<br/>preferences · generated trainings)]
+        Db[(Room<br/>completed sessions)]
         Gen[ExerciseGenerator chain]
     end
 
     subgraph Core["core (expect / actual)"]
         TTS[SpeechPlayer]
-        Store[DataStore factory]
         CoreUi[Theme · BreathWave]
     end
 
@@ -76,24 +120,26 @@ flowchart LR
     Home --> Repo
     Exercise --> Session
     Exercise --> Repo
+    Progress --> Repo
     Settings --> Repo
     Impl -. implements .-> Repo
+    Impl --> Stats
     Impl --> Local
-    Impl --> Saved
+    Impl --> Store
+    Impl --> Db
     Impl --> Gen
     Gen --> Nano
     Exercise --> TTS
-    Saved --> Store
     UI --> CoreUi
 ```
 
 | Package | What it contains |
 |---|---|
-| `app/` | `App`, `navigation/AppNavigation` (NavHost), and `di/` (Koin startup and `expect val platformModule`) |
-| `core/` | Shared, feature-agnostic code: `core/ui` (theme, `BreathWave`, `AmbientBackground`, shared UI models, utils) and `core/platform` (`expect`/`actual` speech, DataStore, keep-screen-on) |
-| `domain/<area>/` | `trainings` and `preferences`: repository interfaces and `model/`; `session/` holds `BreathingSession`, the pure session logic modeled as a cold `Flow<SessionState>` |
-| `data/<area>/` | `*RepositoryImpl`, `di/`, `mapper/`, `source/local` (bundled JSON, DataStore, `dto/`), and the AI `source/generator` chain |
-| `feature/<screen>/` | `home`, `exercise`, `settings`, `tutorial`, `splash`: ViewModel and UI state, plus `di/`, `navigation/` (the screen's `@Serializable` route) and `ui/` |
+| `app/` | `App`, `navigation/` (NavHost, bottom bar, `TopLevelDestination` tabs) and `di/` (Koin startup and `expect val platformModule`) |
+| `core/` | Shared, feature-agnostic code: `core/ui` (theme, `BreathWave`, `AmbientBackground`), `core/platform` (`expect`/`actual` speech, DataStore, keep-screen-on) and `core/coroutines` (`ApplicationScope`) |
+| `domain/<area>/` | `trainings`, `history` and `preferences`: repository interfaces, `model/` and pure logic such as `HistoryStatsCalculator`. `session/` holds `BreathingSession`, the session logic modeled as a cold `Flow<SessionState>` |
+| `data/<area>/` | `*RepositoryImpl`, `di/`, `mapper/`, `source/local` (bundled JSON, DataStore, Room entity and DAO) and the AI `source/generator` chain. `data/database` holds the shared `AppDatabase` |
+| `feature/<screen>/` | `home`, `exercise`, `progress`, `settings`, `tutorial`, `splash`: ViewModel and UI state, plus `di/`, `navigation/` (the screen's `@Serializable` route) and `ui/` |
 
 ### AI generation pipeline
 
@@ -122,6 +168,9 @@ flowchart TD
 
 Values outside these limits are clamped or rejected. A malformed response falls through to the rule-based generator.
 
+### Recording a session
+`ExerciseViewModel` counts the seconds of each breathing step the user fully completes. The session is saved when it completes, when the user restarts it, or when they leave the screen. Sessions under 30 seconds are ignored. The write runs in an app-wide `ApplicationScope`, because the ViewModel's own scope is already cancelled by the time `onCleared` runs.
+
 ---
 
 ## Tech stack
@@ -133,17 +182,19 @@ Values outside these limits are clamped or rejected. A malformed response falls 
 | Architecture | MVVM, separated domain and data layers, unidirectional state with `StateFlow` |
 | Concurrency | Coroutines and Flow |
 | DI | Koin 4 (`koin-compose-viewmodel`) |
-| Navigation | Navigation Compose with type-safe `@Serializable` routes |
-| Persistence | DataStore Preferences and kotlinx.serialization |
+| Navigation | Navigation Compose with type-safe `@Serializable` routes and a bottom bar |
+| Persistence | Room KMP (bundled SQLite), DataStore Preferences, kotlinx.serialization |
+| Dates | kotlinx-datetime |
 | AI | ML Kit GenAI Prompt API (Gemini Nano), with a rule-based fallback |
 | Platform | Android TTS / `AVSpeechSynthesizer`, haptics, keep-screen-on |
 | Testing | `kotlin.test`, `kotlinx-coroutines-test` (virtual time) |
 
 ## Testing
 
-There are 20 unit tests in `commonTest`, so they run once for every target:
+There are 29 unit tests in `commonTest`, so they run once for every target:
 
 - **`BreathingSessionTest`**: countdown, step order, cycle counting and completion, all checked on virtual time with `runTest`. The tests don't wait in real time.
+- **`HistoryStatsCalculatorTest`**: current and best streaks, missed days, the "streak ended yesterday" case, several sessions on one day, month boundaries and time zones.
 - **`ExerciseGeneratorTest`**: parser limits, the rule-based mood matching, and the fallback ordering.
 - **`TrainingsRepositoryImplTest`**: the repository merges bundled and generated trainings and saves only AI results.
 
@@ -164,8 +215,9 @@ Open `iosApp/iosApp.xcodeproj` in Xcode and run it. Running on a physical device
 
 ## Roadmap
 
+- [x] Session history and streaks
 - [ ] Apple Foundation Models generator for iOS (on the device, free)
-- [ ] Session history and streaks
+- [ ] GitHub Actions CI and APK releases
 - [ ] Better landscape and tablet layouts
 
 ---
