@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
+  <!-- Source of the app icon. Same 108-unit grid as the Android adaptive icon
+       (safe zone: 66-unit circle in the middle). The iOS PNG is rendered from this file. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8BE27D"/>
+      <stop offset="0.5" stop-color="#3DB86F"/>
+      <stop offset="1" stop-color="#1B7A5E"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="94" cy="12" r="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="108" height="108" fill="url(#bg)"/>
+  <rect width="108" height="108" fill="url(#glow)"/>
+
+  <!-- One breath: inhale (rise), hold (plateau), exhale (fall). -->
+  <path d="M22,66 C30,66 33,44 42,44 L58,44 C67,44 71,66 80,66 L86,66"
+        fill="none" stroke="#FFFFFF" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Progress dot, as on the exercise screen. -->
+  <circle cx="58" cy="44" r="9.5" fill="#FFFFFF" fill-opacity="0.3"/>
+  <circle cx="58" cy="44" r="5.5" fill="#FFFFFF"/>
+</svg>

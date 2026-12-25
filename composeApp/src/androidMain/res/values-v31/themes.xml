@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ always shows a system splash first. Match the brand green (BrandGreen in
+         Color.kt) so it blends into the Compose splash instead of flashing white. -->
+    <style name="Theme.InhaleExhale" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">#FF3DB86F</item>
+    </style>
+</resources>
