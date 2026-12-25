@@ -51,18 +51,6 @@ Every exercise card draws its own rhythm as a curve on a Compose `Canvas`: risin
 - Survives rotation and other configuration changes, because the session is owned by the ViewModel
 - Infinite-mode sessions, which never "complete", are still recorded when you leave
 
-### 🎨 Design
-<p>
-  <img src="docs/splash.gif" width="200" align="right" alt="Splash screen: the breath wave draws itself on a green gradient, then the name fades in" />
-</p>
-
-- **Bottom navigation** with three tabs: Breathe, Progress and Settings. The bar slides away during an exercise so it stays distraction free.
-- **The icon and the splash share one source**, [`art/app-icon.svg`](art/app-icon.svg). The Android adaptive icon (including a monochrome layer for themed icons) mirrors it as vectors, and the splash draws the same wave.
-- On Android 12+, the system splash uses the same green, so there is no white flash before the animation.
-- Each exercise has its own color, with an ambient animated background and five color themes to choose from.
-
-<br clear="right"/>
-
 ---
 
 ## Screenshots
