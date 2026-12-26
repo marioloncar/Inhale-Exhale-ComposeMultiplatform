@@ -85,7 +85,8 @@ fun SessionComplete(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "${finished.cycles} cycles · ${finished.durationLabel()} of ${finished.name}",
+            text = "${finished.cycles} ${if (finished.cycles == 1) "cycle" else "cycles"} · " +
+                "${finished.durationLabel()} of ${finished.name}",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -299,7 +300,7 @@ private val CheckInFeeling.label: String
 
 private fun Training.durationLabel(): String {
     val minutes = (totalSeconds + 30) / 60
-    return if (minutes < 1) "${totalSeconds}s" else "$minutes min"
+    return if (minutes < 1) "$totalSeconds s" else "$minutes min"
 }
 
 private val previewTraining = Training(

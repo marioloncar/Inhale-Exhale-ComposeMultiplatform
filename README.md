@@ -31,6 +31,21 @@ Type how you feel ("mind racing, need to sleep") or tap a mood chip. You get a b
 - **The model's output is checked against safety limits** before it can become an exercise (see [below](#ai-generation-pipeline)).
 - Generated exercises are saved and appear on Home marked with a ✨ icon.
 
+### 💬 AI check-in after each session
+When a session ends, the app asks how you feel now: calmer, about the same, still tense or tired.
+
+- **Calmer** ends the session with a short note.
+- Any other answer goes through the same AI chain as the mood prompt, along with the name of the exercise you just did. The app then suggests a different exercise and can start it with one tap.
+- The follow-up text is built by `CheckIn`, a small pure function in `domain/checkin`. It has unit tests, including checks that each answer maps to the right mood category in the rule-based fallback.
+
+### 🛠️ Build your own exercise
+"Create your own" on Home opens a builder:
+
+- Start from a preset (Box, 4-7-8, Coherent, Energize) or set inhale, hold, exhale, hold and the number of cycles yourself. A hold of 0 is skipped.
+- A live card shows the breath wave and total length as you change values.
+- Your exercises are stored in DataStore and listed first on Home. You can edit or delete them from the exercise screen.
+- `CustomExercise` in the domain layer owns the limits (1–20 s per breath, up to 50 cycles), so the UI can't save an invalid exercise.
+
 ### 🔥 Progress and streaks
 Every finished session is saved to a **Room** database (Room KMP, shared by Android and iOS). The Progress tab shows:
 
@@ -56,8 +71,16 @@ Every exercise card draws its own rhythm as a curve on a Compose `Canvas`: risin
 ## Screenshots
 
 <p align="center">
-  <img src="docs/home.png" width="200" alt="Breathe tab: AI mood prompt, mood categories and breath-wave exercise cards" />
+  <img src="docs/home.png" width="200" alt="Breathe tab: AI mood prompt, mood categories, the Create your own card and breath-wave exercise cards" />
   &nbsp;
+  <img src="docs/builder.png" width="200" alt="Exercise builder: live breath-wave preview, presets and steppers for inhale, hold, exhale and cycles" />
+  &nbsp;
+  <img src="docs/check-in.png" width="200" alt="Check-in after a session: Well done, and four feeling tiles: Calmer, About the same, Still tense, Tired" />
+  &nbsp;
+  <img src="docs/check-in-suggestion.png" width="200" alt="Check-in suggestion: a Physiological Sigh card with a Start button" />
+</p>
+
+<p align="center">
   <img src="docs/exercise.png" width="200" alt="Exercise screen: breathing orb, progress ring and live breath wave" />
   &nbsp;
   <img src="docs/progress.png" width="200" alt="Progress tab: streak, weekly chart, stats and recent sessions" />
@@ -82,6 +105,7 @@ flowchart LR
         Exercise[ExerciseViewModel]
         Progress[ProgressViewModel]
         Settings[SettingsViewModel]
+        Builder[BuilderViewModel]
     end
 
     subgraph Domain["domain"]
@@ -93,7 +117,7 @@ flowchart LR
     subgraph Data["data"]
         Impl[Repository implementations]
         Local[(Bundled trainings JSON)]
-        Store[(DataStore<br/>preferences · generated trainings)]
+        Store[(DataStore<br/>preferences · generated and custom trainings)]
         Db[(Room<br/>completed sessions)]
         Gen[ExerciseGenerator chain]
     end
@@ -110,6 +134,7 @@ flowchart LR
     Exercise --> Repo
     Progress --> Repo
     Settings --> Repo
+    Builder --> Repo
     Impl -. implements .-> Repo
     Impl --> Stats
     Impl --> Local
@@ -125,9 +150,9 @@ flowchart LR
 |---|---|
 | `app/` | `App`, `navigation/` (NavHost, bottom bar, `TopLevelDestination` tabs) and `di/` (Koin startup and `expect val platformModule`) |
 | `core/` | Shared, feature-agnostic code: `core/ui` (theme, `BreathWave`, `AmbientBackground`), `core/platform` (`expect`/`actual` speech, DataStore, keep-screen-on) and `core/coroutines` (`ApplicationScope`) |
-| `domain/<area>/` | `trainings`, `history` and `preferences`: repository interfaces, `model/` and pure logic such as `HistoryStatsCalculator`. `session/` holds `BreathingSession`, the session logic modeled as a cold `Flow<SessionState>` |
+| `domain/<area>/` | `trainings`, `history`, `preferences` and `checkin`: repository interfaces, `model/` and pure logic such as `HistoryStatsCalculator`, `CustomExercise` and `CheckIn`. `session/` holds `BreathingSession`, the session logic modeled as a cold `Flow<SessionState>` |
 | `data/<area>/` | `*RepositoryImpl`, `di/`, `mapper/`, `source/local` (bundled JSON, DataStore, Room entity and DAO) and the AI `source/generator` chain. `data/database` holds the shared `AppDatabase` |
-| `feature/<screen>/` | `home`, `exercise`, `progress`, `settings`, `tutorial`, `splash`: ViewModel and UI state, plus `di/`, `navigation/` (the screen's `@Serializable` route) and `ui/` |
+| `feature/<screen>/` | `home`, `exercise`, `builder`, `progress`, `settings`, `tutorial`, `splash`: ViewModel and UI state, plus `di/`, `navigation/` (the screen's `@Serializable` route) and `ui/` |
 
 ### AI generation pipeline
 
@@ -179,12 +204,14 @@ Values outside these limits are clamped or rejected. A malformed response falls 
 
 ## Testing
 
-There are 29 unit tests in `commonTest`, so they run once for every target:
+There are 40 unit tests in `commonTest`, so they run once for every target:
 
 - **`BreathingSessionTest`**: countdown, step order, cycle counting and completion, all checked on virtual time with `runTest`. The tests don't wait in real time.
 - **`HistoryStatsCalculatorTest`**: current and best streaks, missed days, the "streak ended yesterday" case, several sessions on one day, month boundaries and time zones.
 - **`ExerciseGeneratorTest`**: parser limits, the rule-based mood matching, and the fallback ordering.
-- **`TrainingsRepositoryImplTest`**: the repository merges bundled and generated trainings and saves only AI results.
+- **`TrainingsRepositoryImplTest`**: the repository merges custom, generated and bundled trainings in that order, saves only AI results, and edits or deletes custom exercises in place.
+- **`CustomExerciseTest`**: step order, skipped holds, clamping to the limits and name handling.
+- **`CheckInTest`**: the follow-up mood text for each answer and the category it maps to.
 
 ```bash
 ./gradlew :composeApp:testDebugUnitTest
@@ -204,6 +231,8 @@ Open `iosApp/iosApp.xcodeproj` in Xcode and run it. Running on a physical device
 ## Roadmap
 
 - [x] Session history and streaks
+- [x] AI check-in after each session
+- [x] Custom exercise builder
 - [ ] Apple Foundation Models generator for iOS (on the device, free)
 - [ ] GitHub Actions CI and APK releases
 - [ ] Better landscape and tablet layouts
