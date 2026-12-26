@@ -1,9 +1,20 @@
 package com.autogenie.inhaleexhale.app.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -12,6 +23,15 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.autogenie.inhaleexhale.core.network.NetworkMonitor
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -40,6 +60,7 @@ import com.autogenie.inhaleexhale.feature.settings.navigation.SettingsRoute
 import com.autogenie.inhaleexhale.feature.settings.ui.SettingsScreen
 import com.autogenie.inhaleexhale.feature.tutorial.navigation.TutorialRoute
 import com.autogenie.inhaleexhale.feature.tutorial.ui.TutorialScreen
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -49,20 +70,33 @@ fun AppNavigation() {
     val currentDestination = navController.currentBackStackEntryAsState().value?.destination
     val currentTab = TopLevelDestination.entries.firstOrNull { currentDestination.isOn(it) }
 
+    val networkMonitor = koinInject<NetworkMonitor>()
+    // Assume online until told otherwise, so the banner doesn't flash on start.
+    val isOnline by remember(networkMonitor) { networkMonitor.isOnline() }.collectAsState(initial = true)
+
     Scaffold(
         // Each screen handles its own system bar insets; the outer padding is only the bar's height.
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             // Hidden during an exercise or the tutorial, so those stay distraction free.
-            AnimatedVisibility(
-                visible = currentTab != null,
-                enter = slideInVertically { it },
-                exit = slideOutVertically { it },
-            ) {
-                AppNavigationBar(
-                    currentTab = currentTab,
-                    onTabClick = { navController.navigateToTab(it) },
-                )
+            Column {
+                AnimatedVisibility(
+                    visible = !isOnline && currentTab != null,
+                    enter = expandVertically(),
+                    exit = shrinkVertically(),
+                ) {
+                    OfflineBanner()
+                }
+                AnimatedVisibility(
+                    visible = currentTab != null,
+                    enter = slideInVertically { it },
+                    exit = slideOutVertically { it },
+                ) {
+                    AppNavigationBar(
+                        currentTab = currentTab,
+                        onTabClick = { navController.navigateToTab(it) },
+                    )
+                }
             }
         },
     ) { innerPadding ->
@@ -139,6 +173,32 @@ fun AppNavigation() {
                 TutorialScreen(onBackClick = { navController.popBackStack() })
             }
         }
+    }
+}
+
+/** Everything in the app works offline; this only explains why the exercise list may not be the latest. */
+@Composable
+private fun OfflineBanner() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.inverseSurface)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Default.CloudOff,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.inverseOnSurface,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = "You're offline · showing saved exercises",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.inverseOnSurface,
+        )
     }
 }
 

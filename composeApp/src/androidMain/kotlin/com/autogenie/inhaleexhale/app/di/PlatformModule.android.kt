@@ -1,5 +1,7 @@
 package com.autogenie.inhaleexhale.app.di
 
+import com.autogenie.inhaleexhale.core.network.ConnectivityNetworkMonitor
+import com.autogenie.inhaleexhale.core.network.NetworkMonitor
 import com.autogenie.inhaleexhale.core.platform.AndroidSpeechPlayer
 import com.autogenie.inhaleexhale.core.platform.SpeechPlayer
 import com.autogenie.inhaleexhale.core.platform.createDataStore
@@ -17,5 +19,6 @@ actual val platformModule: Module = module {
     single { createDataStore(androidContext()) }
     single { buildDatabase(createDatabaseBuilder(androidContext())) }
     single<SpeechPlayer> { AndroidSpeechPlayer(androidContext()) }
+    single<NetworkMonitor> { ConnectivityNetworkMonitor(androidContext()) }
     single<List<ExerciseGenerator>>(named(ON_DEVICE_GENERATORS)) { listOf(GeminiNanoExerciseGenerator()) }
 }

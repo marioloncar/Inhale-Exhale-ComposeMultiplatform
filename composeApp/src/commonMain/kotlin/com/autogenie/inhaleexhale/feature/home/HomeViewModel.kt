@@ -2,6 +2,7 @@ package com.autogenie.inhaleexhale.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.autogenie.inhaleexhale.core.network.NetworkMonitor
 import com.autogenie.inhaleexhale.core.ui.model.withThemeColors
 import com.autogenie.inhaleexhale.domain.preferences.PreferencesRepository
 import com.autogenie.inhaleexhale.domain.trainings.TrainingsRepository
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -20,14 +22,20 @@ import kotlinx.coroutines.launch
 class HomeViewModel(
     private val trainingsRepository: TrainingsRepository,
     private val preferencesRepository: PreferencesRepository,
+    private val networkMonitor: NetworkMonitor,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
-        // Show the cached or bundled exercises right away; update them if the backend has newer ones.
-        viewModelScope.launch { trainingsRepository.refreshCatalog() }
+        // Show the cached or bundled exercises right away; update them from the backend when online,
+        // and again each time the connection comes back.
+        viewModelScope.launch {
+            networkMonitor.isOnline()
+                .filter { isOnline -> isOnline }
+                .collect { trainingsRepository.refreshCatalog() }
+        }
 
         viewModelScope.launch {
             combine(
