@@ -4,6 +4,7 @@ import com.autogenie.inhaleexhale.core.coroutines.ApplicationScope
 import com.autogenie.inhaleexhale.data.history.di.historyDataModule
 import com.autogenie.inhaleexhale.data.preferences.di.preferencesDataModule
 import com.autogenie.inhaleexhale.data.trainings.di.trainingsDataModule
+import com.autogenie.inhaleexhale.feature.builder.di.builderFeatureModule
 import com.autogenie.inhaleexhale.feature.exercise.di.exerciseFeatureModule
 import com.autogenie.inhaleexhale.feature.home.di.homeFeatureModule
 import com.autogenie.inhaleexhale.feature.progress.di.progressFeatureModule
@@ -30,6 +31,7 @@ fun initKoin(config: KoinAppDeclaration = {}) {
             exerciseFeatureModule,
             progressFeatureModule,
             settingsFeatureModule,
+            builderFeatureModule,
         )
     }
 }

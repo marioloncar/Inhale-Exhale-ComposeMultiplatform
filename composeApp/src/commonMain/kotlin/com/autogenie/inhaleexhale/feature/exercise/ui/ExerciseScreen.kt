@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -72,6 +73,7 @@ fun ExerciseScreen(
     viewModel: ExerciseViewModel,
     onBackClick: () -> Unit,
     onStartExercise: (String) -> Unit,
+    onEditClick: (String) -> Unit,
 ) {
     KeepScreenOn()
 
@@ -194,6 +196,11 @@ fun ExerciseScreen(
                     }
                 },
                 actions = {
+                    if (training.isCustom) {
+                        IconButton(onClick = { onEditClick(training.id) }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit exercise", tint = MaterialTheme.colorScheme.onBackground)
+                        }
+                    }
                     IconButton(onClick = { showInfoDialog = true }) {
                         Icon(Icons.Default.Info, contentDescription = "Info", tint = MaterialTheme.colorScheme.onBackground)
                     }

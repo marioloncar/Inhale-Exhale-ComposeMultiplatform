@@ -3,6 +3,7 @@ package com.autogenie.inhaleexhale.data.trainings
 import com.autogenie.inhaleexhale.data.trainings.mapper.toDomain
 import com.autogenie.inhaleexhale.data.trainings.mapper.toDto
 import com.autogenie.inhaleexhale.data.trainings.source.generator.ExerciseGenerator
+import com.autogenie.inhaleexhale.data.trainings.source.local.CustomTrainingsLocalSource
 import com.autogenie.inhaleexhale.data.trainings.source.local.GeneratedTrainingsLocalSource
 import com.autogenie.inhaleexhale.data.trainings.source.local.TrainingsLocalSource
 import com.autogenie.inhaleexhale.data.trainings.source.local.dto.TrainingDto
@@ -19,12 +20,14 @@ class TrainingsRepositoryImpl(
     private val localSource: TrainingsLocalSource,
     private val generatedSource: GeneratedTrainingsLocalSource,
     private val generator: ExerciseGenerator,
+    private val customSource: CustomTrainingsLocalSource,
 ) : TrainingsRepository {
 
     override fun trainings(): Flow<List<Training>> = combine(
         flow { emit(localSource.fetchTrainings().map(TrainingDto::toDomain)) },
         generatedSource.observeTrainings().map { it.map(TrainingDto::toDomain) },
-    ) { builtIn, generated -> generated + builtIn }
+        customSource.observeTrainings().map { it.map(TrainingDto::toDomain) },
+    ) { builtIn, generated, custom -> custom + generated + builtIn }
 
     override fun training(id: String): Flow<Training?> = trainings()
         .map { trainings -> trainings.find { it.id == id } }
@@ -40,4 +43,12 @@ class TrainingsRepositoryImpl(
         }
         return result
     }
+
+    override suspend fun saveCustomTraining(training: Training): String {
+        val id = training.id.ifBlank { customSource.newId() }
+        customSource.save(training.copy(id = id).toDto())
+        return id
+    }
+
+    override suspend fun deleteCustomTraining(id: String) = customSource.delete(id)
 }

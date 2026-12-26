@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface TrainingsRepository {
 
-    /** Built-in trainings plus saved AI-generated ones (newest first). */
+    /** The user's own exercises, then saved AI-generated ones (newest first), then built-in ones. */
     fun trainings(): Flow<List<Training>>
 
     fun training(id: String): Flow<Training?>
@@ -19,4 +19,12 @@ interface TrainingsRepository {
      * appear in [trainings]. Returns null if no generator could produce one.
      */
     suspend fun generateTraining(mood: String): GeneratedExercise?
+
+    /**
+     * Saves an exercise the user built. A blank [Training.id] creates a new exercise;
+     * an existing id replaces it. Returns the saved exercise's id.
+     */
+    suspend fun saveCustomTraining(training: Training): String
+
+    suspend fun deleteCustomTraining(id: String)
 }

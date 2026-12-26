@@ -10,6 +10,8 @@ data class Training(
     val steps: List<TrainingStep>,
     /** True for exercises created by AI for the user's mood. */
     val isGenerated: Boolean = false,
+    /** True for exercises the user built themselves. */
+    val isCustom: Boolean = false,
 ) {
     val cycleSeconds: Int get() = steps.sumOf { it.duration }
     val totalSeconds: Int get() = cycleSeconds * cycles

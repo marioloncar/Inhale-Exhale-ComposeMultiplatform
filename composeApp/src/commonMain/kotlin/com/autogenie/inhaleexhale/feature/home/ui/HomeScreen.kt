@@ -1,6 +1,7 @@
 package com.autogenie.inhaleexhale.feature.home.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Healing
 import androidx.compose.material.icons.filled.Nightlight
@@ -47,6 +50,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -62,9 +66,9 @@ import com.autogenie.inhaleexhale.core.ui.util.toColor
 import com.autogenie.inhaleexhale.domain.trainings.model.Category
 import com.autogenie.inhaleexhale.domain.trainings.model.Training
 import com.autogenie.inhaleexhale.feature.home.HomeViewModel
+import com.autogenie.inhaleexhale.core.ui.model.icon
+import com.autogenie.inhaleexhale.core.ui.model.label
 import com.autogenie.inhaleexhale.feature.home.model.durationLabel
-import com.autogenie.inhaleexhale.feature.home.model.icon
-import com.autogenie.inhaleexhale.feature.home.model.label
 import com.autogenie.inhaleexhale.feature.home.model.rhythm
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,6 +78,7 @@ fun HomeScreen(
     onExerciseClick: (String) -> Unit,
     onTutorialClick: () -> Unit,
     onCategoryClick: (Category) -> Unit,
+    onCreateExerciseClick: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -137,6 +142,14 @@ fun HomeScreen(
 
                         SectionTitle(title = "Breathing Flow")
                     }
+                }
+
+                item(span = { GridItemSpan(2) }) {
+                    CreateExerciseCard(
+                        color = primaryColor,
+                        onClick = onCreateExerciseClick,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
                 }
 
                 items(uiState.trainings) { training ->
@@ -322,8 +335,16 @@ fun FlowExerciseCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = if (training.isGenerated) Icons.Default.AutoAwesome else training.category.icon,
-                        contentDescription = if (training.isGenerated) "Created by AI" else training.category.label,
+                        imageVector = when {
+                            training.isGenerated -> Icons.Default.AutoAwesome
+                            training.isCustom -> Icons.Default.Tune
+                            else -> training.category.icon
+                        },
+                        contentDescription = when {
+                            training.isGenerated -> "Created by AI"
+                            training.isCustom -> "Your exercise"
+                            else -> training.category.label
+                        },
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
@@ -387,4 +408,38 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier) {
         fontWeight = FontWeight.SemiBold,
         modifier = modifier.padding(horizontal = 24.dp, vertical = 8.dp)
     )
+}
+
+/** Entry to the exercise builder, shown above the exercise grid. */
+@Composable
+private fun CreateExerciseCard(color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(color.copy(alpha = 0.10f))
+            .border(1.dp, color.copy(alpha = 0.35f), shape)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(color, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Create your own", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Set your own inhale, hold and exhale",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }

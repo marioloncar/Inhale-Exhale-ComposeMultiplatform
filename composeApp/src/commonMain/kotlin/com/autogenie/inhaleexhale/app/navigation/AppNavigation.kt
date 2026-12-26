@@ -23,6 +23,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.autogenie.inhaleexhale.feature.builder.BuilderViewModel
+import com.autogenie.inhaleexhale.feature.builder.navigation.BuilderRoute
+import com.autogenie.inhaleexhale.feature.builder.ui.BuilderScreen
 import com.autogenie.inhaleexhale.feature.exercise.ExerciseViewModel
 import com.autogenie.inhaleexhale.feature.exercise.navigation.ExerciseRoute
 import com.autogenie.inhaleexhale.feature.exercise.ui.ExerciseScreen
@@ -80,7 +83,8 @@ fun AppNavigation() {
                     viewModel = viewModel,
                     onExerciseClick = { id -> navController.navigate(ExerciseRoute(id)) },
                     onTutorialClick = { navController.navigate(TutorialRoute) },
-                    onCategoryClick = { viewModel.onCategoryClicked(it) }
+                    onCategoryClick = { viewModel.onCategoryClicked(it) },
+                    onCreateExerciseClick = { navController.navigate(BuilderRoute()) },
                 )
             }
 
@@ -105,6 +109,29 @@ fun AppNavigation() {
                             popUpTo<ExerciseRoute> { inclusive = true }
                         }
                     },
+                    // Replace the exercise, so its session (and voice cues) stop while editing.
+                    onEditClick = { id ->
+                        navController.navigate(BuilderRoute(id)) {
+                            popUpTo<ExerciseRoute> { inclusive = true }
+                        }
+                    },
+                )
+            }
+
+            composable<BuilderRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<BuilderRoute>()
+                val viewModel = koinViewModel<BuilderViewModel> { parametersOf(route.id) }
+
+                BuilderScreen(
+                    viewModel = viewModel,
+                    onBackClick = { navController.popBackStack() },
+                    // Open the saved exercise in place of the builder, so Back goes to the tabs.
+                    onSaved = { id ->
+                        navController.navigate(ExerciseRoute(id)) {
+                            popUpTo<BuilderRoute> { inclusive = true }
+                        }
+                    },
+                    onDeleted = { navController.popBackStack<HomeRoute>(inclusive = false) },
                 )
             }
 

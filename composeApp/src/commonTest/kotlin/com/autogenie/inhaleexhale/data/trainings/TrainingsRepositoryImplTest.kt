@@ -2,11 +2,14 @@ package com.autogenie.inhaleexhale.data.trainings
 
 import com.autogenie.inhaleexhale.data.trainings.mapper.toDomain
 import com.autogenie.inhaleexhale.data.trainings.source.generator.ExerciseGenerator
+import com.autogenie.inhaleexhale.data.trainings.source.local.CustomTrainingsLocalSource
 import com.autogenie.inhaleexhale.data.trainings.source.local.GeneratedTrainingsLocalSource
 import com.autogenie.inhaleexhale.data.trainings.source.local.TrainingsLocalSource
 import com.autogenie.inhaleexhale.data.trainings.source.local.dto.CategoryDto
 import com.autogenie.inhaleexhale.data.trainings.source.local.dto.StepDto
 import com.autogenie.inhaleexhale.data.trainings.source.local.dto.TrainingDto
+import com.autogenie.inhaleexhale.domain.trainings.CustomExercise
+import com.autogenie.inhaleexhale.domain.trainings.model.Category
 import com.autogenie.inhaleexhale.domain.trainings.model.GeneratedExercise
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TrainingsRepositoryImplTest {
 
@@ -25,9 +29,52 @@ class TrainingsRepositoryImplTest {
         override suspend fun fetchTraining(id: String) = builtIn.takeIf { it.id == id }
     }
     private val generatedSource = FakeGeneratedSource()
+    private val customSource = FakeCustomSource()
 
-    private fun repository(generator: ExerciseGenerator) =
-        TrainingsRepositoryImpl(localSource, generatedSource, generator)
+    private fun repository(generator: ExerciseGenerator = ExerciseGenerator { null }) =
+        TrainingsRepositoryImpl(localSource, generatedSource, generator, customSource)
+
+    private fun custom(name: String, id: String = "") =
+        CustomExercise.build(id, name, Category.Focus, 4, 4, 4, 4, 5)
+
+    @Test
+    fun savesCustomTrainingFirstAndMarksItCustom() = runTest {
+        val repository = repository { GeneratedExercise(dto("ai_1").toDomain(), GeneratedExercise.Source.OnDeviceAi) }
+        repository.generateTraining("calm")
+
+        val id = repository.saveCustomTraining(custom("Mine"))
+
+        assertEquals(listOf(id, "ai_1", "box"), repository.trainings().first().map { it.id })
+        val saved = repository.training(id).first()!!
+        assertTrue(saved.isCustom)
+        assertEquals("Mine", saved.name)
+    }
+
+    @Test
+    fun editingKeepsIdAndPosition() = runTest {
+        val repository = repository()
+        val first = repository.saveCustomTraining(custom("First"))
+        val second = repository.saveCustomTraining(custom("Second"))
+
+        val edited = repository.saveCustomTraining(custom("First, edited", id = first))
+
+        assertEquals(first, edited)
+        assertEquals(
+            listOf("Second", "First, edited", "box"),
+            repository.trainings().first().map { it.name },
+        )
+        assertEquals(second, repository.trainings().first().first().id)
+    }
+
+    @Test
+    fun deletesCustomTraining() = runTest {
+        val repository = repository()
+        val id = repository.saveCustomTraining(custom("Mine"))
+
+        repository.deleteCustomTraining(id)
+
+        assertEquals(listOf("box"), repository.trainings().first().map { it.id })
+    }
 
     @Test
     fun savesAiGeneratedTrainingAndListsItFirst() = runTest {
@@ -59,6 +106,18 @@ class TrainingsRepositoryImplTest {
         val trainings = MutableStateFlow<List<TrainingDto>>(emptyList())
         override fun observeTrainings(): Flow<List<TrainingDto>> = trainings
         override suspend fun save(training: TrainingDto) = trainings.update { listOf(training) + it }
+    }
+
+    private class FakeCustomSource : CustomTrainingsLocalSource {
+        val trainings = MutableStateFlow<List<TrainingDto>>(emptyList())
+        private var nextId = 0
+        override fun observeTrainings(): Flow<List<TrainingDto>> = trainings
+        override suspend fun save(training: TrainingDto) = trainings.update { saved ->
+            if (saved.any { it.id == training.id }) saved.map { if (it.id == training.id) training else it }
+            else listOf(training) + saved
+        }
+        override suspend fun delete(id: String) = trainings.update { saved -> saved.filterNot { it.id == id } }
+        override fun newId() = "custom_${nextId++}"
     }
 
     private fun dto(id: String) = TrainingDto(
