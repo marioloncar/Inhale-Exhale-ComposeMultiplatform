@@ -2,12 +2,15 @@ package com.autogenie.inhaleexhale.data.trainings
 
 import com.autogenie.inhaleexhale.data.trainings.mapper.toDomain
 import com.autogenie.inhaleexhale.data.trainings.source.generator.ExerciseGenerator
+import com.autogenie.inhaleexhale.data.trainings.source.local.CatalogCache
 import com.autogenie.inhaleexhale.data.trainings.source.local.CustomTrainingsLocalSource
 import com.autogenie.inhaleexhale.data.trainings.source.local.GeneratedTrainingsLocalSource
 import com.autogenie.inhaleexhale.data.trainings.source.local.TrainingsLocalSource
 import com.autogenie.inhaleexhale.data.trainings.source.local.dto.CategoryDto
 import com.autogenie.inhaleexhale.data.trainings.source.local.dto.StepDto
 import com.autogenie.inhaleexhale.data.trainings.source.local.dto.TrainingDto
+import com.autogenie.inhaleexhale.data.trainings.source.remote.TrainingsRemoteSource
+import com.autogenie.inhaleexhale.data.trainings.source.remote.dto.CatalogDto
 import com.autogenie.inhaleexhale.domain.trainings.CustomExercise
 import com.autogenie.inhaleexhale.domain.trainings.model.Category
 import com.autogenie.inhaleexhale.domain.trainings.model.GeneratedExercise
@@ -18,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -30,9 +34,73 @@ class TrainingsRepositoryImplTest {
     }
     private val generatedSource = FakeGeneratedSource()
     private val customSource = FakeCustomSource()
+    private val catalogCache = FakeCatalogCache()
+
+    /** What the backend returns; null simulates a network error. */
+    private var remoteCatalog: CatalogDto? = null
+    private val remoteSource = TrainingsRemoteSource { remoteCatalog ?: error("offline") }
 
     private fun repository(generator: ExerciseGenerator = ExerciseGenerator { null }) =
-        TrainingsRepositoryImpl(localSource, generatedSource, generator, customSource)
+        TrainingsRepositoryImpl(localSource, generatedSource, generator, customSource, remoteSource, catalogCache)
+
+    private suspend fun TrainingsRepositoryImpl.ids() = trainings().first().map { it.id }
+
+    @Test
+    fun usesBundledCatalogUntilFirstDownload() = runTest {
+        assertEquals(listOf("box"), repository().ids())
+    }
+
+    @Test
+    fun refreshReplacesBundledCatalogAndCachesIt() = runTest {
+        remoteCatalog = CatalogDto(version = 2, trainings = listOf(dto("box"), dto("new")))
+        val repository = repository()
+
+        assertTrue(repository.refreshCatalog())
+
+        assertEquals(listOf("box", "new"), repository.ids())
+        assertEquals(2, catalogCache.catalog.value?.version)
+    }
+
+    @Test
+    fun keepsCachedCatalogWhenOffline() = runTest {
+        catalogCache.catalog.value = CatalogDto(version = 2, trainings = listOf(dto("cached")))
+        val repository = repository()
+
+        assertFalse(repository.refreshCatalog())
+
+        assertEquals(listOf("cached"), repository.ids())
+    }
+
+    @Test
+    fun rejectsCatalogWithUnplayableExercise() = runTest {
+        val noExhale = dto("broken").copy(steps = listOf(StepDto("inhale", 4)))
+        remoteCatalog = CatalogDto(version = 2, trainings = listOf(dto("box"), noExhale))
+        val repository = repository()
+
+        assertFalse(repository.refreshCatalog())
+
+        assertEquals(listOf("box"), repository.ids())
+        assertNull(catalogCache.catalog.value)
+    }
+
+    @Test
+    fun rejectsEmptyCatalog() = runTest {
+        remoteCatalog = CatalogDto(version = 2, trainings = emptyList())
+
+        assertFalse(repository().refreshCatalog())
+        assertNull(catalogCache.catalog.value)
+    }
+
+    @Test
+    fun doesNotRollBackToOlderCatalogVersion() = runTest {
+        catalogCache.catalog.value = CatalogDto(version = 3, trainings = listOf(dto("newer")))
+        remoteCatalog = CatalogDto(version = 2, trainings = listOf(dto("older")))
+        val repository = repository()
+
+        assertFalse(repository.refreshCatalog())
+
+        assertEquals(listOf("newer"), repository.ids())
+    }
 
     private fun custom(name: String, id: String = "") =
         CustomExercise.build(id, name, Category.Focus, 4, 4, 4, 4, 5)
@@ -106,6 +174,14 @@ class TrainingsRepositoryImplTest {
         val trainings = MutableStateFlow<List<TrainingDto>>(emptyList())
         override fun observeTrainings(): Flow<List<TrainingDto>> = trainings
         override suspend fun save(training: TrainingDto) = trainings.update { listOf(training) + it }
+    }
+
+    private class FakeCatalogCache : CatalogCache {
+        val catalog = MutableStateFlow<CatalogDto?>(null)
+        override fun observe(): Flow<CatalogDto?> = catalog
+        override suspend fun save(catalog: CatalogDto) {
+            this.catalog.value = catalog
+        }
     }
 
     private class FakeCustomSource : CustomTrainingsLocalSource {

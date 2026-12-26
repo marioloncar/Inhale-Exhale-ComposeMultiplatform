@@ -46,6 +46,13 @@ When a session ends, the app asks how you feel now: calmer, about the same, stil
 - Your exercises are stored in DataStore and listed first on Home. You can edit or delete them from the exercise screen.
 - `CustomExercise` in the domain layer owns the limits (1–20 s per breath, up to 50 cycles), so the UI can't save an invalid exercise.
 
+### ☁️ Exercises from a backend, offline-first
+The exercise catalog lives in [`catalog/trainings.json`](catalog/trainings.json) and is served by GitHub, so it costs nothing to host. Pushing a change to that file updates the exercises in every installed app, with no new release.
+
+- The app shows the cached catalog right away (or the copy bundled with the app on first launch), then refreshes in the background with **Ktor**.
+- A download replaces the cache only if every exercise in it can be played, and only if its `version` isn't older than the cached one. Offline, server errors and bad JSON all leave the current catalog in place.
+- Your own and AI-generated exercises stay on the device.
+
 ### 🔥 Progress and streaks
 Every finished session is saved to a **Room** database (Room KMP, shared by Android and iOS). The Progress tab shows:
 
@@ -117,7 +124,8 @@ flowchart LR
     subgraph Data["data"]
         Impl[Repository implementations]
         Local[(Bundled trainings JSON)]
-        Store[(DataStore<br/>preferences · generated and custom trainings)]
+        Remote[(catalog/trainings.json<br/>via Ktor)]
+        Store[(DataStore<br/>preferences · cached catalog · generated and custom trainings)]
         Db[(Room<br/>completed sessions)]
         Gen[ExerciseGenerator chain]
     end
@@ -138,6 +146,7 @@ flowchart LR
     Impl -. implements .-> Repo
     Impl --> Stats
     Impl --> Local
+    Impl --> Remote
     Impl --> Store
     Impl --> Db
     Impl --> Gen
@@ -151,7 +160,7 @@ flowchart LR
 | `app/` | `App`, `navigation/` (NavHost, bottom bar, `TopLevelDestination` tabs) and `di/` (Koin startup and `expect val platformModule`) |
 | `core/` | Shared, feature-agnostic code: `core/ui` (theme, `BreathWave`, `AmbientBackground`), `core/platform` (`expect`/`actual` speech, DataStore, keep-screen-on) and `core/coroutines` (`ApplicationScope`) |
 | `domain/<area>/` | `trainings`, `history`, `preferences` and `checkin`: repository interfaces, `model/` and pure logic such as `HistoryStatsCalculator`, `CustomExercise` and `CheckIn`. `session/` holds `BreathingSession`, the session logic modeled as a cold `Flow<SessionState>` |
-| `data/<area>/` | `*RepositoryImpl`, `di/`, `mapper/`, `source/local` (bundled JSON, DataStore, Room entity and DAO) and the AI `source/generator` chain. `data/database` holds the shared `AppDatabase` |
+| `data/<area>/` | `*RepositoryImpl`, `di/`, `mapper/`, `source/local` (bundled JSON, DataStore, Room entity and DAO), `source/remote` (Ktor catalog download and validation) and the AI `source/generator` chain. `data/database` holds the shared `AppDatabase` |
 | `feature/<screen>/` | `home`, `exercise`, `builder`, `progress`, `settings`, `tutorial`, `splash`: ViewModel and UI state, plus `di/`, `navigation/` (the screen's `@Serializable` route) and `ui/` |
 
 ### AI generation pipeline
@@ -196,20 +205,22 @@ Values outside these limits are clamped or rejected. A malformed response falls 
 | Concurrency | Coroutines and Flow |
 | DI | Koin 4 (`koin-compose-viewmodel`) |
 | Navigation | Navigation Compose with type-safe `@Serializable` routes and a bottom bar |
+| Networking | Ktor Client (OkHttp on Android, Darwin on iOS), static JSON catalog hosted on GitHub |
 | Persistence | Room KMP (bundled SQLite), DataStore Preferences, kotlinx.serialization |
 | Dates | kotlinx-datetime |
 | AI | ML Kit GenAI Prompt API (Gemini Nano), with a rule-based fallback |
 | Platform | Android TTS / `AVSpeechSynthesizer`, haptics, keep-screen-on |
-| Testing | `kotlin.test`, `kotlinx-coroutines-test` (virtual time) |
+| Testing | `kotlin.test`, `kotlinx-coroutines-test` (virtual time), Ktor `MockEngine` |
 
 ## Testing
 
-There are 40 unit tests in `commonTest`, so they run once for every target:
+There are 49 unit tests in `commonTest`, so they run once for every target:
 
 - **`BreathingSessionTest`**: countdown, step order, cycle counting and completion, all checked on virtual time with `runTest`. The tests don't wait in real time.
 - **`HistoryStatsCalculatorTest`**: current and best streaks, missed days, the "streak ended yesterday" case, several sessions on one day, month boundaries and time zones.
 - **`ExerciseGeneratorTest`**: parser limits, the rule-based mood matching, and the fallback ordering.
-- **`TrainingsRepositoryImplTest`**: the repository merges custom, generated and bundled trainings in that order, saves only AI results, and edits or deletes custom exercises in place.
+- **`TrainingsRepositoryImplTest`**: the repository merges custom, generated and catalog trainings in that order, saves only AI results, and edits or deletes custom exercises in place. Catalog refresh: bundled copy until the first download, offline fallback, and rejecting empty, unplayable or older catalogs.
+- **`TrainingsRemoteSourceTest`**: the Ktor source against `MockEngine`: parsing, unknown fields, HTTP errors and malformed JSON.
 - **`CustomExerciseTest`**: step order, skipped holds, clamping to the limits and name handling.
 - **`CheckInTest`**: the follow-up mood text for each answer and the category it maps to.
 

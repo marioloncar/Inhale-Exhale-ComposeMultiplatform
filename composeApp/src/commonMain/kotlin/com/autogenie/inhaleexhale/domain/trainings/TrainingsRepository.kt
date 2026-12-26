@@ -27,4 +27,10 @@ interface TrainingsRepository {
     suspend fun saveCustomTraining(training: Training): String
 
     suspend fun deleteCustomTraining(id: String)
+
+    /**
+     * Downloads the latest exercise catalog. On any failure the current one (cached or bundled)
+     * stays in use. Returns true if the catalog is now up to date.
+     */
+    suspend fun refreshCatalog(): Boolean
 }

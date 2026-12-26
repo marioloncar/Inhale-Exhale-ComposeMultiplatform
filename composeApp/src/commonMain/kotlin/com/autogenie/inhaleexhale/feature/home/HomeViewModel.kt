@@ -26,6 +26,9 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
+        // Show the cached or bundled exercises right away; update them if the backend has newer ones.
+        viewModelScope.launch { trainingsRepository.refreshCatalog() }
+
         viewModelScope.launch {
             combine(
                 trainingsRepository.trainings(),
