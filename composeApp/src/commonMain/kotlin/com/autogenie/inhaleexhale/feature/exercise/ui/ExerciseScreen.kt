@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -69,7 +70,8 @@ import kotlin.random.Random
 @Composable
 fun ExerciseScreen(
     viewModel: ExerciseViewModel,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onStartExercise: (String) -> Unit,
 ) {
     KeepScreenOn()
 
@@ -87,6 +89,7 @@ fun ExerciseScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val sessionState by viewModel.sessionState.collectAsState()
+    val checkIn by viewModel.checkIn.collectAsState()
     val exercise = uiState ?: run {
         LoadingScreen()
         return
@@ -208,7 +211,7 @@ fun ExerciseScreen(
             PulsatingRadialBackground(baseColor = baseColor, scaleFactor = scale.value)
             FloatingParticles(particles = particles, baseColor = baseColor)
 
-            Box(
+            if (isRunning) Box(
                 modifier = Modifier
                     .size(260.dp)
                     .scale(scale.value * pulse)
@@ -218,7 +221,7 @@ fun ExerciseScreen(
 
             // Progress through the current step, drawn around the orb.
             val ringColor = MaterialTheme.colorScheme.onBackground
-            Canvas(Modifier.size(320.dp)) {
+            if (isRunning) Canvas(Modifier.size(320.dp)) {
                 val stroke = 4.dp.toPx()
                 val arcSize = Size(size.width - stroke, size.height - stroke)
                 val topLeft = Offset(stroke / 2, stroke / 2)
@@ -253,7 +256,7 @@ fun ExerciseScreen(
                     .padding(bottom = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (sessionState !is SessionState.Countdown) {
+                if (sessionState is SessionState.Breathing) {
                     // The whole cycle as a timeline, with a marker at the current moment.
                     BreathWave(
                         steps = training.steps,
@@ -274,14 +277,22 @@ fun ExerciseScreen(
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                         )
                     }
-                    SessionState.Complete -> {
-                        Text("Exercise Complete!", fontSize = 28.sp, color = MaterialTheme.colorScheme.onBackground)
-                        TextButton(onClick = viewModel::onRestart) {
-                            Text("Restart Exercise", fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    is SessionState.Countdown -> Unit
+                    SessionState.Complete, is SessionState.Countdown -> Unit
                 }
+            }
+
+            if (sessionState is SessionState.Complete) {
+                SessionComplete(
+                    finished = training,
+                    state = checkIn,
+                    color = baseColor,
+                    onFeelingSelected = viewModel::onFeelingSelected,
+                    onStartExercise = onStartExercise,
+                    onRestart = viewModel::onRestart,
+                    onRetry = viewModel::onCheckInReset,
+                    onDone = onBackClick,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             val countdown = sessionState as? SessionState.Countdown

@@ -5,12 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.autogenie.inhaleexhale.core.coroutines.ApplicationScope
 import com.autogenie.inhaleexhale.core.platform.SpeechPlayer
 import com.autogenie.inhaleexhale.core.ui.model.withThemeColors
+import com.autogenie.inhaleexhale.domain.checkin.CheckIn
+import com.autogenie.inhaleexhale.domain.checkin.CheckInFeeling
 import com.autogenie.inhaleexhale.domain.history.SessionHistoryRepository
 import com.autogenie.inhaleexhale.domain.preferences.PreferencesRepository
 import com.autogenie.inhaleexhale.domain.session.BreathingCues
 import com.autogenie.inhaleexhale.domain.session.BreathingSession
 import com.autogenie.inhaleexhale.domain.session.SessionState
 import com.autogenie.inhaleexhale.domain.trainings.TrainingsRepository
+import com.autogenie.inhaleexhale.domain.trainings.model.GeneratedExercise
 import com.autogenie.inhaleexhale.domain.trainings.model.StepType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -39,6 +42,9 @@ class ExerciseViewModel(
         SessionState.Countdown(BreathingSession.COUNTDOWN_SECONDS)
     )
     val sessionState: StateFlow<SessionState> = _sessionState.asStateFlow()
+
+    private val _checkIn = MutableStateFlow<CheckInState>(CheckInState.Asking)
+    val checkIn: StateFlow<CheckInState> = _checkIn.asStateFlow()
 
     private val _hapticCues = MutableSharedFlow<HapticCue>(extraBufferCapacity = 8)
     val hapticCues: SharedFlow<HapticCue> = _hapticCues.asSharedFlow()
@@ -90,11 +96,41 @@ class ExerciseViewModel(
         startSession()
     }
 
+    fun onFeelingSelected(feeling: CheckInFeeling) {
+        val training = _uiState.value?.training ?: return
+        if (_checkIn.value is CheckInState.Thinking) return
+
+        val mood = CheckIn.followUpMood(training.name, feeling)
+        if (mood == null) {
+            _checkIn.value = CheckInState.FeelingBetter
+            return
+        }
+
+        _checkIn.value = CheckInState.Thinking(feeling)
+        viewModelScope.launch {
+            val result = trainingsRepository.generateTraining(mood)
+            _checkIn.value = if (result == null) {
+                CheckInState.Failed
+            } else {
+                CheckInState.Suggestion(
+                    training = result.training,
+                    isAiGenerated = result.source == GeneratedExercise.Source.OnDeviceAi,
+                    isSameExercise = result.training.id == training.id,
+                )
+            }
+        }
+    }
+
+    fun onCheckInReset() {
+        _checkIn.value = CheckInState.Asking
+    }
+
     private fun startSession() {
         val state = _uiState.value ?: return
         sessionJob?.cancel()
         // Restarting mid-way still counts what was breathed so far.
         recordSession()
+        _checkIn.value = CheckInState.Asking
         sessionJob = viewModelScope.launch {
             BreathingSession(state.training, state.isInfiniteCycle, cues)
                 .states()

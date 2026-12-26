@@ -98,7 +98,13 @@ fun AppNavigation() {
 
                 ExerciseScreen(
                     viewModel = viewModel,
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    // Replace the finished exercise, so Back goes to the tabs rather than to it.
+                    onStartExercise = { id ->
+                        navController.navigate(ExerciseRoute(id)) {
+                            popUpTo<ExerciseRoute> { inclusive = true }
+                        }
+                    },
                 )
             }
 
